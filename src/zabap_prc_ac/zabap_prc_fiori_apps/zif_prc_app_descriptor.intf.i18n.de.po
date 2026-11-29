@@ -6,5 +6,5 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: INTF/ZIF_PRC_APP_DESCRIPTOR/CLASS 00001, maxlen=60
-msgid "App descriptor: content beyond abapGit"
+msgid "App descriptor: content beyond abapGit (BAdI interface)"
 msgstr ""

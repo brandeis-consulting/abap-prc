@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "name": "ABAP Processing Center",
+  "description": "Framework for mass processing in ABAP with restart, parallelization and monitoring apps. Core is required; the tools are decoupled helpers (test data, translation, repair); demos and tests are optional.",
+  "rootPackage": "ZABAP_PROCESSING_CENTER_ALL",
+  "templates": {
+    "abapCloud": "ZABAP_PRC_AC",
+    "standardAbap": "ZABAP_PRC_NAC"
+  },
+  "manualContent": {
+    "abapCloud": "ZABAP_PRC_MANUAL",
+    "standardAbap": "ZABAP_PRC_MANUAL_NAC"
+  },
+  "packages": [
+    { "name": "ZABAP_PROCESSING_CENTER", "parent": "ROOT", "languageVersion": "abapCloud", "description": "ABAP-PRC: Core" },
+    { "name": "ZABAP_PROCESSING_CENTER_TEST", "parent": "ROOT", "languageVersion": "abapCloud", "description": "ABAP-PRC: Tests" },
+    { "name": "ZABAP_PROCESSING_CENTER_DEMO", "parent": "ROOT", "languageVersion": "abapCloud", "description": "ABAP-PRC: Demos" },
+    { "name": "ZABAP_PROCESSING_CENTER_TOOLS", "parent": "ROOT", "languageVersion": "abapCloud", "description": "ABAP-PRC: Internal tools" },
+    { "name": "ZABAP_PRC_MANUAL", "parent": "ROOT", "languageVersion": "abapCloud", "description": "ABAP-PRC: Content installed manually (not in a repository)" },
+    { "name": "ZABAP_PRC_AC", "parent": "ZABAP_PROCESSING_CENTER", "languageVersion": "abapCloud", "description": "ABAP-PRC: Core - ABAP Cloud" },
+    { "name": "ZABAP_PRC_NAC", "parent": "ZABAP_PROCESSING_CENTER", "languageVersion": "standardAbap", "description": "ABAP-PRC: Core - Standard ABAP (on-premise only)" },
+    { "name": "ZABAP_PRC_TEST_AC", "parent": "ZABAP_PROCESSING_CENTER_TEST", "languageVersion": "abapCloud", "description": "ABAP-PRC Test: ABAP Cloud" },
+    { "name": "ZABAP_PRC_TEST_NAC", "parent": "ZABAP_PROCESSING_CENTER_TEST", "languageVersion": "standardAbap", "description": "ABAP-PRC Test: Standard ABAP (on-premise only)" },
+    { "name": "ZABAP_PRC_DEMO_AC", "parent": "ZABAP_PROCESSING_CENTER_DEMO", "languageVersion": "abapCloud", "description": "ABAP-PRC Demo: ABAP Cloud" },
+    { "name": "ZABAP_PRC_DEMO_NAC", "parent": "ZABAP_PROCESSING_CENTER_DEMO", "languageVersion": "standardAbap", "description": "ABAP-PRC Demo: Standard ABAP (on-premise only)" },
+    { "name": "ZABAP_PRC_TOOLS_AC", "parent": "ZABAP_PROCESSING_CENTER_TOOLS", "languageVersion": "abapCloud", "description": "ABAP-PRC Tools: Test and demo data" },
+    { "name": "ZABAP_PRC_TOOLS_NAC", "parent": "ZABAP_PROCESSING_CENTER_TOOLS", "languageVersion": "standardAbap", "description": "ABAP-PRC Tools: Translation and repair (Standard ABAP)" },
+    { "name": "ZABAP_PRC_MANUAL_NAC", "parent": "ZABAP_PRC_MANUAL", "languageVersion": "standardAbap", "description": "ABAP-PRC: Content installed manually - Standard ABAP" }
+  ],
+  "repositories": [
+    { "name": "Tools", "url": "https://github.com/brandeis-consulting/abap-prc-tools", "package": "ZABAP_PROCESSING_CENTER_TOOLS",
+      "optional": false, "dependsOn": [], "description": "Internal tools: test and demo data, translation, repair. Decoupled from the core." },
+    { "name": "Core", "url": "https://github.com/brandeis-consulting/abap-prc", "package": "ZABAP_PROCESSING_CENTER",
+      "optional": false, "dependsOn": [], "description": "The processing framework, its apps (run, processed objects, processed messages) and jobs." },
+    { "name": "Demos", "url": "https://github.com/brandeis-consulting/abap-prc-demo", "package": "ZABAP_PROCESSING_CENTER_DEMO",
+      "optional": true, "dependsOn": ["Core"], "description": "Demo scenarios (BAPIs in RAP and jobs, master data apps) - recommended for evaluation." },
+    { "name": "Tests", "url": "https://github.com/brandeis-consulting/abap-prc-test", "package": "ZABAP_PROCESSING_CENTER_TEST",
+      "optional": true, "dependsOn": ["Core"], "description": "Unit and integration tests of the core - for contributors." }
+  ],
+  "appDescriptorBadi": "ZPRC_APP_DESCRIPTOR",
+  "launchpad": {
+    "catalogs": [
+      { "id": "ZABAP_PROCESSING_CENTER",
+        "titles": [ { "langu": "E", "title": "ABAP Processing Center" }, { "langu": "D", "title": "ABAP Processing Center" } ] }
+    ],
+    "role": "ZABAP_PROCESSING_CENTER",
+    "businessCatalog": "ZBC_ABAP_PROCESSING_CENTER"
+  },
+  "objectPatterns": [ "ZPRC*", "Z*_PRC_*", "ZUIPRC*", "ZPRCDEMO*", "ZABAP_PRC*", "ZBALI_PRC*",
+                      "ZABAP_PROCESSING_CENTER*", "Z_ABAP_PROCESSING_CENTER*" ]
+}

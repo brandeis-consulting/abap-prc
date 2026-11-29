@@ -5,6 +5,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: CLAS/ZCL_PRC_APP_DESCRIPTOR/CLASS 00001, maxlen=60
-msgid "App descriptor of the ABAP-PRC apps"
+#: TLGS/ENHOZPRC_AD_ERROR_NOTIF_JOB 13/0000010007TEXT, maxlen=255
+msgid "App descriptor: error notification job"
 msgstr ""

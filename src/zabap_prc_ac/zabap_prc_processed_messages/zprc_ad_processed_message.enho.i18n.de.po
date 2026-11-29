@@ -1,0 +1,10 @@
+#, fuzzy
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: TLGS/ENHOZPRC_AD_PROCESSED_MESSAGE 13/0000010007TEXT, maxlen=255
+msgid "App descriptor: Processed Message app"
+msgstr ""

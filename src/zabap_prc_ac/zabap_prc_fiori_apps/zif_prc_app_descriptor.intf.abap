@@ -1,14 +1,17 @@
-"! <p class="shorttext synchronized">App descriptor: content beyond abapGit</p>
-"! Describes what the Fiori apps of a package need besides the repository objects and abapGit
-"! cannot deliver: the technical launchpad catalog, the launchpad apps (target mapping and tile)
-"! and the SU24 default authorization values of the applications.
+"! <p class="shorttext synchronized">App descriptor: content beyond abapGit (BAdI interface)</p>
+"! Interface of the BAdI ZPRC_APP_DESCRIPTOR (enhancement spot ZPRC_APP_DESCRIPTOR). Describes what one
+"! deployable object needs besides the repository objects and abapGit cannot deliver: the launchpad app
+"! (target mapping and tile in a technical catalog) and the SU24 default authorization values.
 "! <br/><br/>
-"! Implemented by one class in the package of the apps (e.g. ZCL_PRC_APP_DESCRIPTOR). Installation
-"! tools find the implementations dynamically (no dependency on the tools), create what is missing
-"! with SAP's own APIs and never overwrite existing content. Business catalogs, spaces and roles
-"! stay with the role administration (client-dependent). Not used at runtime.
+"! One implementation per object, next to it, with the filter OBJECT_NAME = name of the object: a service
+"! binding (one binding = at most one app) or an application job catalog (SU24 values only).
+"! Installation tools call the BAdI dynamically (no dependency on the tools), create what is missing with
+"! SAP's own APIs and never overwrite existing content. Not used at runtime. Everything is explicit:
+"! tools derive no names from other names.
 INTERFACE zif_prc_app_descriptor
   PUBLIC.
+
+  INTERFACES if_badi_interface.
 
   TYPES:
     "! Text per language (internal language key, e.g. E, D)
@@ -18,13 +21,7 @@ INTERFACE zif_prc_app_descriptor
       subtitle TYPE string,
     END OF ty_text,
     ty_texts TYPE STANDARD TABLE OF ty_text WITH EMPTY KEY,
-    "! Technical launchpad catalog (UIAC)
-    BEGIN OF ty_catalog,
-      id     TYPE string,
-      titles TYPE ty_texts,
-    END OF ty_catalog,
-    ty_catalogs TYPE STANDARD TABLE OF ty_catalog WITH EMPTY KEY,
-    "! Launchpad app (UIAD): found by catalog, semantic object and action; created only when the BSP exists
+    "! Launchpad app (UIAD) in a technical catalog (UIAC); empty = no launchpad app
     BEGIN OF ty_app,
       catalog         TYPE string,
       semantic_object TYPE string,
@@ -33,7 +30,6 @@ INTERFACE zif_prc_app_descriptor
       bsp             TYPE string,
       texts           TYPE ty_texts,
     END OF ty_app,
-    ty_apps TYPE STANDARD TABLE OF ty_app WITH EMPTY KEY,
     "! Field of an authorization object with its proposed values (none = field stays open)
     BEGIN OF ty_field,
       field  TYPE string,
@@ -47,20 +43,18 @@ INTERFACE zif_prc_app_descriptor
       fields TYPE ty_fields,
     END OF ty_authorization,
     ty_authorizations TYPE STANDARD TABLE OF ty_authorization WITH EMPTY KEY,
-    "! SU24 values of an application: service group (G4BA) or application job catalog (SAJC)
+    "! SU24 values: service group (object G4BA) or application job catalog (object SAJC); empty = none
     BEGIN OF ty_su24,
       object         TYPE string,
       name           TYPE string,
       authorizations TYPE ty_authorizations,
     END OF ty_su24,
-    ty_su24s TYPE STANDARD TABLE OF ty_su24 WITH EMPTY KEY,
-    BEGIN OF ty_content,
-      catalogs TYPE ty_catalogs,
-      apps     TYPE ty_apps,
-      su24     TYPE ty_su24s,
-    END OF ty_content.
+    BEGIN OF ty_descriptor,
+      app  TYPE ty_app,
+      su24 TYPE ty_su24,
+    END OF ty_descriptor.
 
-  "! Launchpad catalogs, launchpad apps and SU24 values of the apps in this package
-  METHODS get_content RETURNING VALUE(result) TYPE ty_content.
+  "! Launchpad app and SU24 values of the object named in the filter
+  METHODS get_descriptor RETURNING VALUE(result) TYPE ty_descriptor.
 
 ENDINTERFACE.
