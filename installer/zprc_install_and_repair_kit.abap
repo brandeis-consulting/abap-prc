@@ -3,20 +3,36 @@
 *&---------------------------------------------------------------------*
 *& ABAP Processing Center - Installation and Repair Kit
 *&
-*& Installs ABAP-PRC from GitHub via the abapGit API (no popups) and
-*& repairs what partial or failed pulls leave behind. Instructions:
-*& installation.md in the ABAP-PRC documentation.
+*& Installs, updates, repairs and uninstalls a set of abapGit
+*& repositories via the abapGit API (no popups) and repairs what partial
+*& or failed pulls leave behind. Instructions: installation.md in the
+*& ABAP-PRC documentation. Usable for other projects: everything
+*& project-specific comes from the installation descriptor.
 *&
-*& Object set: packages (incl. subpackages) OR name patterns. Defaults
-*& for ABAP-PRC; reusable for other projects via variants. Name patterns
-*& also work where there is no package (orphaned entries, sources
-*& without TADIR, locks).
+*& Installation descriptor: installer/installation-descriptor.json in
+*& the entry repository (P_URL), read via HTTPS from
+*& raw.githubusercontent.com (branch main), else through abapGit. It
+*& names the root package, the template packages, the packages for
+*& manual content, the package structure with the ABAP language version
+*& of every package, the repositories (order = installation order,
+*& optional or required, dependencies), the deployment descriptors
+*& (kind, BAdI, filter), the launchpad catalogs, role and business
+*& catalog, and the object name patterns.
+*& P_DESC (SUBMIT only) passes the descriptor as JSON instead.
 *&
-*& Other projects (block "Project", default ABAP-PRC): root package
-*& P_ALL, repositories S_REPOS ("step|name|URL|package|depends on name"),
-*& package structure S_STRUC ("package|parent|description"), packages
-*& for manually installed content P_MAN / P_MANNAC. P_R1..P_R4 select
-*& the repositories with step 1..4.
+*& Modes: "Install / update / repair" (one engine: an installation is a
+*& repair of an empty system) or "Uninstall". Visible settings: entry
+*& repository, root package, request, test run. "Show advanced settings"
+*& shows all other settings; F1 on every field explains what happens.
+*&
+*& Flow: the kit always checks everything (read only). Dialog: popup
+*& "which repositories" (required ones always included), check, then
+*& in a real run a popup "which steps" - SAFE steps preselected,
+*& CRITICAL steps never. SUBMIT/background: S_REPO (repository names,
+*& empty = required ones; uninstall: all), P_SAFE (execute SAFE steps),
+*& S_GO (CRITICAL categories with an explicit go). Detection and repair
+*& repeat in rounds (up to 16) while there is progress, so one run
+*& installs everything.
 *&
 *& Safety and transport (rules of the kit - also for a customer's main
 *& development system):
@@ -24,44 +40,47 @@
 *&    IF_PACKAGE, TR_TADIR_INTERFACE, RS_CORR_INSERT, worklist API) and
 *&    record every changed object in request P_TRKORR, so that a
 *&    transport landscape receives the same state. A normal installation
-*&    consists of SAFE steps only: P_FIXALL runs them without a further
-*&    confirmation.
+*&    consists of SAFE steps only.
 *&  - CRITICAL repairs (column RISK) change tables directly where SAP
-*&    offers no API, delete data, or uninstall. They run only with
-*&    P_GO = X and, if S_GO is filled, only for the categories in S_GO.
-*&    Without the go they stay open with result "GO NEEDED". Column
+*&    offers no API, delete data, or uninstall. They run only when they
+*&    are selected explicitly (step popup, click on the row, S_GO).
+*&    Without that they stay open with result "GO NEEDED". Column
 *&    EXPLAIN states for every category what is done, how it reaches a
 *&    transport system, the long-term effect and whether it is
 *&    reversible - read it in the test run before giving the go.
-*&  - Every run starts as test run (P_TEST = X): nothing is changed.
+*&  - Every run starts as test run (P_TEST = X): nothing is changed; the
+*&    list shows what every step would do (status TESTED).
 *&
 *& Priorities (a lower priority is checked only when the higher ones
 *& have no open repair - repairing objects in wrong packages is useless):
 *& Prio 0 - precondition:
-*&  ROOT_MISSING  root package (ZABAP_PROCESSING_CENTER_ALL, in some
-*&                systems Z_ABAP_PROCESSING_CENTER_ALL) does not exist
-*&  ROOT_LANG     root package is not ABAP for Cloud Development
-*&  ABAPGIT_ABSENT abapGit developer version not installed (only when
-*&                repositories are selected)
+*&  NO_DESCRIPTOR installation descriptor not readable or invalid
+*&  ROOT_MISSING  root package P_ALL does not exist (the customer creates
+*&                it as ABAP for Cloud Development, with the templates)
+*&  ROOT_LANG     root package is not ABAP for Cloud Development (hint:
+*&                the package API cannot change the language version)
+*&  ABAPGIT_ABSENT abapGit developer version not installed
 *& Prio 1 - packages (only the tree below the root package):
-*&  PKG_MISSING   package of the structure S_STRUC missing: created via
-*&                CL_PACKAGE_FACTORY with the attributes by rule (below),
-*&                recorded in P_TRKORR
-*&  PKG_ATTR      language version by rule: the nearest package name with
-*&                suffix _NAC (Standard ABAP) or _AC (ABAP for Cloud
-*&                Development) decides - the package itself, else its
-*&                parent, ...; none up to the root: ABAP Cloud like the
-*&                root. Software component and transport layer from the
-*&                template package of the same kind (P_TPLAC / P_TPLNAC,
-*&                they differ per system); Standard ABAP needs a component
-*&                that allows it (ABAP_LANGU_SWCMP), else HOME. Set via
+*&  PKG_MISSING   package of the descriptor structure missing: created
+*&                via CL_PACKAGE_FACTORY with the language version of the
+*&                descriptor, recorded in P_TRKORR
+*&  PKG_ATTR      software component, transport layer and change
+*&                recording differ from the template of the same language
+*&                version (P_TPLAC / P_TPLNAC, they differ per system);
+*&                Standard ABAP needs a component that allows it
+*&                (ABAP_LANGU_SWCMP), else HOME. Set via
 *&                IF_PACKAGE->SET_ALL_ATTRIBUTES, recorded in P_TRKORR
+*&  PKG_LANG      language version differs from the descriptor (hint:
+*&                not changeable by API - delete the empty package and
+*&                let the kit create it again). Packages not in the
+*&                descriptor take the language version of the nearest
+*&                parent that is; the root is ABAP for Cloud Development
 *&  MANUAL_CONTENT service group, SU22 values, technical catalog, object
 *&                types (G4BA SUSH UIAC NONT RONT) in a repository tree:
 *&                move to P_MAN / P_MANNAC - installed manually, otherwise
 *&                abapGit tries to delete them on every pull
-*& Prio 2 - installation (fixed order: tools - decoupled, core, demos,
-*& tests; demos and tests are optional and wait for the core):
+*& Prio 2 - installation (order of the descriptor; a repository waits
+*& for the repositories it depends on):
 *&  REPO_MISSING  no abapGit repository for the package: register it
 *&                (branch main, folder logic FULL, language version any)
 *&  TADIR_DELFLAG object exists, but its TADIR entry has the deletion flag
@@ -74,7 +93,8 @@
 *&                delete passes, ghosts incl. APIS/AUTH removed), UNINST_PKG
 *&                empty packages bottom-up (TADIR deletion flags of the open
 *&                request removed first), UNINST_REPO registration; with all
-*&                four also the root tree (the empty root package stays)
+*&                repositories also the root tree (the empty root package
+*&                stays)
 *&  REPO_I18N     only translation files (.i18n.*) differ: not importable
 *&                on every release, a pull does not change them (hint)
 *&  REPO_RELEASE  the repository contains packages for a newer release
@@ -89,7 +109,8 @@
 *&  REPO_PULL     objects differ from GitHub: pull without popups
 *&                (overwrite yes, data loss no, request P_TRKORR)
 *&  REPO_WAITING  the step waits for an earlier step (hint)
-*&  REPO_ERROR    abapGit error, e.g. private repository without token
+*&  REPO_ERROR    abapGit error, e.g. private repository (create it once
+*&                in abapGit with login, then run the kit again)
 *&  INACTIVE      inactive objects below the root: mass activation in up
 *&                to 5 passes while the number decreases (without packages
 *&                of a newer release); objects not yet recorded are put
@@ -103,10 +124,9 @@
 *&
 *& Single source: no text pool and no DDIC objects needed - copy the
 *& source into any system (like abapGit standalone) and run it. The
-*& abapGit API is called from a subroutine pool generated at runtime, so
-*& the kit has no static dependency on abapGit.
-*& P_FIXALL without P_TEST repeats detect and repair (up to 16 rounds)
-*& while there is progress: one run installs everything.
+*& abapGit API is called from a subroutine pool generated at runtime and
+*& the deployment descriptors via a dynamic GET BADI, so the kit has no static
+*& dependency on abapGit or on the installed repositories.
 *&
 *& Git problems (caused by partial or failed pulls):
 *&  ORPHAN_TADIR  TADIR entry without object (SMIM without MIME folder,
@@ -126,9 +146,12 @@
 *&                proposals) and whether P_USER has them - read only
 *&  AUTH_REQUEST  ready-to-send request for the role administration
 *&                (Basis) when P_USER lacks authorizations
-*& Content abapGit cannot deliver (defined by the app descriptors of the
-*& repositories: classes implementing P_DINTF, e.g. ZCL_PRC_APP_DESCRIPTOR
-*& for ZIF_PRC_APP_DESCRIPTOR; created with SAP's own APIs, in P_TRKORR):
+*& Content abapGit cannot deliver (defined by the deployment descriptors:
+*& per entry of deploymentDescriptors in the installation descriptor a
+*& kind the kit knows (fioriApp: service bindings, launchpad app and SU24;
+*& applicationJob: job catalogs, SU24) and a BAdI with a filter, one BAdI
+*& implementation per object with filter = object name; catalogs from
+*& the installation descriptor; created with SAP's own APIs, in P_TRKORR):
 *&  LP_CATALOG    technical launchpad catalog (UIAC) missing
 *&  LP_APP        launchpad app descriptor item (UIAD) missing
 *&  GW_CACHE      after a pull/uninstall: gateway cache and UI5 app
@@ -137,8 +160,10 @@
 *&                catalog that no longer exist (hint)
 *&  SU24_MISSING  SU24 default values of an application missing
 *&  SU24_WAITING  application not registered yet (activate the binding)
-*&  CONTENT       which classes define content (shown in every run)
-*&  CONTENT_ERROR app descriptor not callable
+*&  CONTENT       which objects have a deployment descriptor (every run)
+*&  CONTENT_ERROR deployment descriptor not callable (e.g. two implementations)
+*&  BADI_MISSING  the BAdI of a deployment descriptor does not exist (yet)
+*&  DEPLOY_KIND   kind of deployment descriptor unknown to this kit version
 *& Basis steps (optional: P_BASIS, in dialog asked at the start - on
 *& uninstall the question is whether the kit's role goes as well):
 *&  BASIS_ROLE    role P_ROLE with the technical catalog(s), SU24
@@ -150,237 +175,408 @@
 *&  BASIS_BCAT_FGN P_BCAT is cross-client (configuration): not changed
 *&  BASIS_FOREIGN P_ROLE exists but was not created by the kit: never
 *&                changed, assigned or deleted (role administration)
-*& Tool:
+*& Project-specific hint (ABAP-PRC):
+*&  USER_NO_MAIL  the user running the kit has no mail address
+*& Tool (P_WL):
 *&  TO_WORKLIST   puts CDS/RAP objects into the inactive worklist so that
 *&                one mass activation activates them (e.g. views that
 *&                have errors but are not inactive)
 *&
-*& Action per row by click (test run and confirmation first; a critical
-*& row needs P_GO as well) or P_FIXALL for all rows. The last row of
+*& After the run: action per row by click (test run and confirmation
+*& first; the confirmation is the go for a critical row). The last row of
 *& every run (SUMMARY) counts what was done, what is open, what needs a
 *& go and what failed.
 *&
 *& Findings log: every run replaces the content of table ZPRC_GIT_FINDING
-*& (one row per finding: STATUS OPEN/HINT/TESTED/DONE/ERROR, KIND,
-*& CATEGORY, object, package, FINDING = what is wrong and why it matters,
-*& ACTION = the repair the report offers, OUTCOME = result of test run or
-*& repair). The table can be evaluated by SQL, e.g. by an AI assistant.
-*& P_NODISP runs without ALV (for SUBMIT from tests); P_FIXALL with
-*& P_TEST = space repairs everything and logs the outcome.
+*& if it exists (one row per finding: STATUS OPEN/HINT/TESTED/DONE/ERROR,
+*& KIND, CATEGORY, object, package, FINDING = what is wrong and why it
+*& matters, ACTION = the repair the report offers, OUTCOME = result of
+*& test run or repair). The table can be evaluated by SQL, e.g. by an AI
+*& assistant. The findings are also exported to memory ID
+*& ZPRC_INSTALL_AND_REPAIR_KIT (IMPORT issues ... after SUBMIT).
+*& P_NODISP runs without ALV and without popups (for SUBMIT from tests).
 *&---------------------------------------------------------------------*
 REPORT zprc_install_and_repair_kit.
 
-TABLES: tadir, tdevc.
+TABLES: tadir, tdevc, sscrfields.
 DATA gv_category TYPE c LENGTH 14.    " for S_GO
-DATA gv_line     TYPE c LENGTH 132.   " for S_REPOS / S_STRUC (selection screen maximum)
+DATA gv_repo     TYPE c LENGTH 40.    " for S_REPO (repository names of the installation descriptor)
+DATA gv_desc_url TYPE string.         " repository whose descriptor defaults are on the screen
 
 " Single source: all labels are set in INITIALIZATION (no text pool, no
 " DDIC objects needed), so the report can be copied into any system.
-SELECTION-SCREEN BEGIN OF BLOCK b6 WITH FRAME TITLE t_b06.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_r1 AS CHECKBOX DEFAULT abap_true.   " tools
-    SELECTION-SCREEN COMMENT 3(60) t_r1 FOR FIELD p_r1.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_r2 AS CHECKBOX DEFAULT abap_true.   " core
-    SELECTION-SCREEN COMMENT 3(60) t_r2 FOR FIELD p_r2.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_r3 AS CHECKBOX DEFAULT abap_false.  " demos (optional)
-    SELECTION-SCREEN COMMENT 3(60) t_r3 FOR FIELD p_r3.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_r4 AS CHECKBOX DEFAULT abap_false.  " tests (optional)
-    SELECTION-SCREEN COMMENT 3(60) t_r4 FOR FIELD p_r4.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_uninst AS CHECKBOX DEFAULT abap_false.  " uninstall instead of install
-    SELECTION-SCREEN COMMENT 3(60) t_uninst FOR FIELD p_uninst.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_go AS CHECKBOX DEFAULT abap_false.      " go for critical repairs
-    SELECTION-SCREEN COMMENT 3(60) t_go FOR FIELD p_go.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_sgo FOR FIELD s_go.
-    SELECT-OPTIONS s_go FOR gv_category NO INTERVALS.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_gitusr FOR FIELD p_gitusr.
-    PARAMETERS p_gitusr TYPE c LENGTH 60 LOWER CASE.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_gittok FOR FIELD p_gittok.
-    PARAMETERS p_gittok TYPE c LENGTH 120 LOWER CASE.
-  SELECTION-SCREEN END OF LINE.
-SELECTION-SCREEN END OF BLOCK b6.
-
-SELECTION-SCREEN BEGIN OF BLOCK b7 WITH FRAME TITLE t_b07.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_repos FOR FIELD s_repos.
-    SELECT-OPTIONS s_repos FOR gv_line NO INTERVALS LOWER CASE.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_struc FOR FIELD s_struc.
-    SELECT-OPTIONS s_struc FOR gv_line NO INTERVALS LOWER CASE.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_man FOR FIELD p_man.
-    PARAMETERS p_man TYPE devclass.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_mannac FOR FIELD p_mannac.
-    PARAMETERS p_mannac TYPE devclass.
-  SELECTION-SCREEN END OF LINE.
-SELECTION-SCREEN END OF BLOCK b7.
-
+" MODIF ID URL: install mode or advanced; ADV: advanced settings only
 SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE t_b01.
   SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_root FOR FIELD s_root.
-    SELECT-OPTIONS s_root FOR tdevc-devclass NO INTERVALS.
+    PARAMETERS p_inst RADIOBUTTON GROUP mode DEFAULT 'X' USER-COMMAND mode.
+    SELECTION-SCREEN COMMENT 3(60) t_inst FOR FIELD p_inst.
   SELECTION-SCREEN END OF LINE.
   SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_pref FOR FIELD s_pref.
-    SELECT-OPTIONS s_pref FOR tadir-obj_name NO INTERVALS.
+    PARAMETERS p_uninst RADIOBUTTON GROUP mode.
+    SELECTION-SCREEN COMMENT 3(60) t_uninst FOR FIELD p_uninst.
   SELECTION-SCREEN END OF LINE.
 SELECTION-SCREEN END OF BLOCK b1.
 
 SELECTION-SCREEN BEGIN OF BLOCK b2 WITH FRAME TITLE t_b02.
   SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_c1 AS CHECKBOX DEFAULT abap_true.   " ORPHAN_TADIR
-    SELECTION-SCREEN COMMENT 3(60) t_c1 FOR FIELD p_c1.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_c2 AS CHECKBOX DEFAULT abap_true.   " DRAFT_NOTADIR
-    SELECTION-SCREEN COMMENT 3(60) t_c2 FOR FIELD p_c2.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_c3 AS CHECKBOX DEFAULT abap_true.   " NO_PACKAGE
-    SELECTION-SCREEN COMMENT 3(60) t_c3 FOR FIELD p_c3.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_c4 AS CHECKBOX DEFAULT abap_true.   " LANG_DASH
-    SELECTION-SCREEN COMMENT 3(60) t_c4 FOR FIELD p_c4.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_c5 AS CHECKBOX DEFAULT abap_true.   " WORKLIST
-    SELECTION-SCREEN COMMENT 3(60) t_c5 FOR FIELD p_c5.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_c6 AS CHECKBOX DEFAULT abap_true.   " G4BA_NOHASH
-    SELECTION-SCREEN COMMENT 3(60) t_c6 FOR FIELD p_c6.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_c7 AS CHECKBOX DEFAULT abap_true.   " LOCK_ORPHAN
-    SELECTION-SCREEN COMMENT 3(60) t_c7 FOR FIELD p_c7.
-  SELECTION-SCREEN END OF LINE.
-SELECTION-SCREEN END OF BLOCK b2.
-
-SELECTION-SCREEN BEGIN OF BLOCK b5 WITH FRAME TITLE t_b05.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_c8 AS CHECKBOX DEFAULT abap_true.   " PKG_MISSING
-    SELECTION-SCREEN COMMENT 3(60) t_c8 FOR FIELD p_c8.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_c9 AS CHECKBOX DEFAULT abap_true.   " PKG_ATTR
-    SELECTION-SCREEN COMMENT 3(60) t_c9 FOR FIELD p_c9.
+    SELECTION-SCREEN COMMENT 1(31) t_url FOR FIELD p_url MODIF ID url.
+    PARAMETERS p_url TYPE c LENGTH 132 VISIBLE LENGTH 50 LOWER CASE MODIF ID url
+                     DEFAULT 'https://github.com/brandeis-consulting/abap-prc'.
   SELECTION-SCREEN END OF LINE.
   SELECTION-SCREEN BEGIN OF LINE.
     SELECTION-SCREEN COMMENT 1(31) t_all FOR FIELD p_all.
     PARAMETERS p_all TYPE devclass.
   SELECTION-SCREEN END OF LINE.
   SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_tplac FOR FIELD p_tplac.
-    PARAMETERS p_tplac TYPE devclass.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_tplnac FOR FIELD p_tplnac.
-    PARAMETERS p_tplnac TYPE devclass.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
     SELECTION-SCREEN COMMENT 1(31) t_trkorr FOR FIELD p_trkorr.
     PARAMETERS p_trkorr TYPE trkorr.
-  SELECTION-SCREEN END OF LINE.
-SELECTION-SCREEN END OF BLOCK b5.
-
-SELECTION-SCREEN BEGIN OF BLOCK b3 WITH FRAME TITLE t_b03.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_f1 AS CHECKBOX DEFAULT abap_true.   " SRVB_NO_G4BA
-    SELECTION-SCREEN COMMENT 3(60) t_f1 FOR FIELD p_f1.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_f2 AS CHECKBOX DEFAULT abap_true.   " G4BA_NOPUBL
-    SELECTION-SCREEN COMMENT 3(60) t_f2 FOR FIELD p_f2.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_f3 AS CHECKBOX DEFAULT abap_true.   " SU24_EMPTY
-    SELECTION-SCREEN COMMENT 3(60) t_f3 FOR FIELD p_f3.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_f4 AS CHECKBOX DEFAULT abap_true.   " APP_AUTH
-    SELECTION-SCREEN COMMENT 3(40) t_f4 FOR FIELD p_f4.
-    PARAMETERS p_user TYPE xubname DEFAULT sy-uname.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_f5 AS CHECKBOX DEFAULT abap_true.   " LP_CATALOG, LP_APP, SU24_MISSING
-    SELECTION-SCREEN COMMENT 3(40) t_f5 FOR FIELD p_f5.
-    " interface of the app descriptors: the kit has no dependency on it, it reads its
-    " implementations below the root package dynamically
-    PARAMETERS p_dintf TYPE seoclsname DEFAULT 'ZIF_PRC_APP_DESCRIPTOR'.
-  SELECTION-SCREEN END OF LINE.
-  " content definition as JSON instead of the app descriptors (SUBMIT only: tests, projects
-  " without such a class; keys in camel case like the class components)
-  PARAMETERS p_cont TYPE string NO-DISPLAY.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_wl AS CHECKBOX DEFAULT abap_false.  " TO_WORKLIST
-    SELECTION-SCREEN COMMENT 3(60) t_wl FOR FIELD p_wl.
-  SELECTION-SCREEN END OF LINE.
-SELECTION-SCREEN END OF BLOCK b3.
-
-" Basis steps (optional): usually the role administration does them. In dialog the kit asks at
-" the start; in background P_BASIS decides
-SELECTION-SCREEN BEGIN OF BLOCK b8 WITH FRAME TITLE t_b08.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_basis AS CHECKBOX DEFAULT abap_false.   " BASIS_ROLE, BASIS_USER
-    SELECTION-SCREEN COMMENT 3(70) t_basis FOR FIELD p_basis.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_role FOR FIELD p_role.
-    PARAMETERS p_role TYPE agr_name DEFAULT 'ZABAP_PROCESSING_CENTER'.
-  SELECTION-SCREEN END OF LINE.
-  " business catalog (proposal, the customer names it; empty = none): local in this client only
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_bcat FOR FIELD p_bcat.
-    PARAMETERS p_bcat TYPE c LENGTH 35 DEFAULT 'ZBC_ABAP_PROCESSING_CENTER'.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_rltrk FOR FIELD p_rltrk.
-    PARAMETERS p_rltrk TYPE trkorr.
-  SELECTION-SCREEN END OF LINE.
-SELECTION-SCREEN END OF BLOCK b8.
-
-SELECTION-SCREEN BEGIN OF BLOCK b4 WITH FRAME TITLE t_b04.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_target FOR FIELD p_target.
-    PARAMETERS p_target TYPE devclass.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    SELECTION-SCREEN COMMENT 1(31) t_langv FOR FIELD p_langv.
-    PARAMETERS p_langv TYPE c LENGTH 1 DEFAULT '5'.
-  SELECTION-SCREEN END OF LINE.
-  SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_fixall AS CHECKBOX DEFAULT abap_false.
-    SELECTION-SCREEN COMMENT 3(60) t_fixall FOR FIELD p_fixall.
   SELECTION-SCREEN END OF LINE.
   SELECTION-SCREEN BEGIN OF LINE.
     PARAMETERS p_test AS CHECKBOX DEFAULT abap_true.
     SELECTION-SCREEN COMMENT 3(60) t_test FOR FIELD p_test.
   SELECTION-SCREEN END OF LINE.
   SELECTION-SCREEN BEGIN OF LINE.
-    PARAMETERS p_nodisp AS CHECKBOX DEFAULT abap_false.
-    SELECTION-SCREEN COMMENT 3(60) t_nodisp FOR FIELD p_nodisp.
+    PARAMETERS p_adv AS CHECKBOX DEFAULT abap_false USER-COMMAND adv.
+    SELECTION-SCREEN COMMENT 3(60) t_adv FOR FIELD p_adv.
+  SELECTION-SCREEN END OF LINE.
+SELECTION-SCREEN END OF BLOCK b2.
+
+" advanced: repositories and execution without dialog (SUBMIT, background)
+SELECTION-SCREEN BEGIN OF BLOCK b3 WITH FRAME TITLE t_b03.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_repo FOR FIELD s_repo MODIF ID adv.
+    SELECT-OPTIONS s_repo FOR gv_repo NO INTERVALS LOWER CASE MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    PARAMETERS p_safe AS CHECKBOX DEFAULT abap_false MODIF ID adv.
+    SELECTION-SCREEN COMMENT 3(60) t_safe FOR FIELD p_safe MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_sgo FOR FIELD s_go MODIF ID adv.
+    SELECT-OPTIONS s_go FOR gv_category NO INTERVALS MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    PARAMETERS p_nodisp AS CHECKBOX DEFAULT abap_false MODIF ID adv.
+    SELECTION-SCREEN COMMENT 3(60) t_nodisp FOR FIELD p_nodisp MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+SELECTION-SCREEN END OF BLOCK b3.
+
+" advanced: packages and object set (defaults from the installation descriptor)
+SELECTION-SCREEN BEGIN OF BLOCK b4 WITH FRAME TITLE t_b04.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_tplac FOR FIELD p_tplac MODIF ID adv.
+    PARAMETERS p_tplac TYPE devclass MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_tplnac FOR FIELD p_tplnac MODIF ID adv.
+    PARAMETERS p_tplnac TYPE devclass MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_man FOR FIELD p_man MODIF ID adv.
+    PARAMETERS p_man TYPE devclass MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_mannac FOR FIELD p_mannac MODIF ID adv.
+    PARAMETERS p_mannac TYPE devclass MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_root FOR FIELD s_root MODIF ID adv.
+    SELECT-OPTIONS s_root FOR tdevc-devclass NO INTERVALS MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_pref FOR FIELD s_pref MODIF ID adv.
+    SELECT-OPTIONS s_pref FOR tadir-obj_name NO INTERVALS MODIF ID adv.
   SELECTION-SCREEN END OF LINE.
 SELECTION-SCREEN END OF BLOCK b4.
+
+" advanced: Basis steps (optional, usually the role administration does them). In dialog the kit
+" asks at the start; in background P_BASIS decides
+SELECTION-SCREEN BEGIN OF BLOCK b5 WITH FRAME TITLE t_b05.
+  SELECTION-SCREEN BEGIN OF LINE.
+    PARAMETERS p_basis AS CHECKBOX DEFAULT abap_false MODIF ID adv.   " BASIS_ROLE, BASIS_USER, BASIS_BCAT
+    SELECTION-SCREEN COMMENT 3(70) t_basis FOR FIELD p_basis MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_user FOR FIELD p_user MODIF ID adv.
+    PARAMETERS p_user TYPE xubname DEFAULT sy-uname MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_role FOR FIELD p_role MODIF ID adv.
+    PARAMETERS p_role TYPE agr_name MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  " business catalog (proposal of the descriptor; empty = none): local in this client only
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_bcat FOR FIELD p_bcat MODIF ID adv.
+    PARAMETERS p_bcat TYPE c LENGTH 35 MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_rltrk FOR FIELD p_rltrk MODIF ID adv.
+    PARAMETERS p_rltrk TYPE trkorr MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+SELECTION-SCREEN END OF BLOCK b5.
+
+" advanced: values of single repairs and the worklist tool
+SELECTION-SCREEN BEGIN OF BLOCK b6 WITH FRAME TITLE t_b06.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_target FOR FIELD p_target MODIF ID adv.
+    PARAMETERS p_target TYPE devclass MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(31) t_langv FOR FIELD p_langv MODIF ID adv.
+    PARAMETERS p_langv TYPE c LENGTH 1 DEFAULT '5' MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+  SELECTION-SCREEN BEGIN OF LINE.
+    PARAMETERS p_wl AS CHECKBOX DEFAULT abap_false MODIF ID adv.   " TO_WORKLIST
+    SELECTION-SCREEN COMMENT 3(60) t_wl FOR FIELD p_wl MODIF ID adv.
+  SELECTION-SCREEN END OF LINE.
+SELECTION-SCREEN END OF BLOCK b6.
+
+" installation descriptor as JSON instead of reading it from GitHub (SUBMIT only: tests, projects
+" without a descriptor on GitHub)
+PARAMETERS p_desc TYPE string NO-DISPLAY.
+
+
+" Installation descriptor (installer/installation-descriptor.json of the entry repository): the contract with
+" the project - the kit itself contains no project-specific values
+CLASS lcl_descriptor DEFINITION FINAL.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_pair,
+             abap_cloud    TYPE string,
+             standard_abap TYPE string,
+           END OF ty_pair,
+           BEGIN OF ty_package,
+             name             TYPE string,
+             parent           TYPE string,    " ROOT = root package
+             language_version TYPE string,    " abapCloud / standardAbap
+             description      TYPE string,
+           END OF ty_package,
+           BEGIN OF ty_repository,
+             name        TYPE string,
+             url         TYPE string,
+             package     TYPE string,
+             optional    TYPE abap_bool,
+             depends_on  TYPE string_table,
+             description TYPE string,
+           END OF ty_repository,
+           BEGIN OF ty_title,
+             langu    TYPE string,
+             title    TYPE string,
+             subtitle TYPE string,
+           END OF ty_title,
+           BEGIN OF ty_catalog,
+             id     TYPE string,
+             titles TYPE STANDARD TABLE OF ty_title WITH EMPTY KEY,
+           END OF ty_catalog,
+           " deployment descriptor: per object of the kind a BAdI implementation with filter = object name
+           BEGIN OF ty_deployment,
+             kind        TYPE string,    " fioriApp, applicationJob
+             badi        TYPE string,
+             filter      TYPE string,
+             description TYPE string,
+           END OF ty_deployment,
+           BEGIN OF ty_launchpad,
+             catalogs         TYPE STANDARD TABLE OF ty_catalog WITH EMPTY KEY,
+             role             TYPE string,
+             business_catalog TYPE string,
+           END OF ty_launchpad,
+           BEGIN OF ty_descriptor,
+             schema_version      TYPE i,
+             name                TYPE string,
+             description         TYPE string,
+             root_package        TYPE string,
+             templates           TYPE ty_pair,
+             manual_content      TYPE ty_pair,
+             packages            TYPE STANDARD TABLE OF ty_package WITH EMPTY KEY,
+             repositories        TYPE STANDARD TABLE OF ty_repository WITH EMPTY KEY,
+             deployment_descriptors TYPE STANDARD TABLE OF ty_deployment WITH EMPTY KEY,
+             launchpad           TYPE ty_launchpad,
+             object_patterns     TYPE string_table,
+           END OF ty_descriptor.
+
+    CLASS-DATA gs        TYPE ty_descriptor READ-ONLY.
+    CLASS-DATA gv_error  TYPE string READ-ONLY.
+    CLASS-DATA gv_source TYPE string READ-ONLY.   " raw URL or P_DESC
+
+    "! Reads and checks the descriptor: JSON from I_JSON, else via HTTPS from the repository I_URL
+    CLASS-METHODS load IMPORTING i_url TYPE csequence i_json TYPE string RETURNING VALUE(r) TYPE abap_bool.
+    "! https://github.com/owner/repo -> raw URL of installer/installation-descriptor.json (branch main);
+    "! a URL ending with .json is taken as it is
+    CLASS-METHODS raw_url IMPORTING i_url TYPE csequence RETURNING VALUE(r) TYPE string.
+    "! abapCloud -> '5', standardAbap -> ' ' (TDEVC-PACKAGE_KIND)
+    CLASS-METHODS package_kind IMPORTING i_language_version TYPE csequence RETURNING VALUE(r) TYPE char1.
+  PRIVATE SECTION.
+    CLASS-METHODS fetch IMPORTING i_url TYPE string EXPORTING e_json TYPE string e_error TYPE string.
+    CLASS-METHODS fetch_abapgit IMPORTING i_repo TYPE string EXPORTING e_json TYPE string e_error TYPE string.
+ENDCLASS.
+
+
+CLASS lcl_descriptor IMPLEMENTATION.
+
+  METHOD load.
+    CLEAR: gs, gv_error, gv_source.
+    DATA(lv_json) = i_json.
+    IF lv_json IS INITIAL.
+      gv_source = raw_url( i_url ).
+      IF gv_source IS INITIAL.
+        gv_error = |Repository URL '{ i_url }' is not a GitHub repository (https://github.com/<owner>/<repository>)|.
+        RETURN.
+      ENDIF.
+      fetch( EXPORTING i_url = gv_source IMPORTING e_json = lv_json e_error = gv_error ).
+      " not readable (e.g. the SSL setup does not trust raw.githubusercontent.com): through abapGit,
+      " which reads the repository from github.com like for every pull
+      IF gv_error IS NOT INITIAL AND to_lower( condense( CONV string( i_url ) ) ) NP '*.json'.
+        fetch_abapgit( EXPORTING i_repo  = condense( CONV string( i_url ) )
+                       IMPORTING e_json  = lv_json
+                                 e_error = DATA(lv_git_error) ).
+        IF lv_git_error IS INITIAL.
+          CLEAR gv_error.
+          gv_source = |{ condense( CONV string( i_url ) ) } (abapGit, branch main)|.
+        ELSE.
+          gv_error = |{ gv_error } / via abapGit: { lv_git_error }|.
+        ENDIF.
+      ENDIF.
+      IF gv_error IS NOT INITIAL.
+        RETURN.
+      ENDIF.
+    ELSE.
+      gv_source = `P_DESC (JSON)`.
+    ENDIF.
+    TRY.
+        /ui2/cl_json=>deserialize( EXPORTING json        = lv_json
+                                             pretty_name = /ui2/cl_json=>pretty_mode-camel_case
+                                   CHANGING  data        = gs ).
+      CATCH cx_root INTO DATA(lx_json).
+        gv_error = |Installation descriptor { gv_source } is no valid JSON: { lx_json->get_text( ) }|.
+        RETURN.
+    ENDTRY.
+    IF gs-schema_version <> 1.
+      gv_error = |Installation descriptor { gv_source }: schemaVersion { gs-schema_version } not supported (expected 1)|.
+    ELSEIF gs-root_package IS INITIAL OR gs-repositories IS INITIAL.
+      gv_error = |Installation descriptor { gv_source }: rootPackage or repositories missing|.
+    ENDIF.
+    IF gv_error IS NOT INITIAL.
+      CLEAR gs.
+      RETURN.
+    ENDIF.
+    " package names in upper case, as in TDEVC
+    gs-root_package = to_upper( condense( gs-root_package ) ).
+    gs-templates-abap_cloud         = to_upper( condense( gs-templates-abap_cloud ) ).
+    gs-templates-standard_abap      = to_upper( condense( gs-templates-standard_abap ) ).
+    gs-manual_content-abap_cloud    = to_upper( condense( gs-manual_content-abap_cloud ) ).
+    gs-manual_content-standard_abap = to_upper( condense( gs-manual_content-standard_abap ) ).
+    LOOP AT gs-packages ASSIGNING FIELD-SYMBOL(<ls_package>).
+      <ls_package>-name   = to_upper( condense( <ls_package>-name ) ).
+      <ls_package>-parent = to_upper( condense( <ls_package>-parent ) ).
+    ENDLOOP.
+    LOOP AT gs-repositories ASSIGNING FIELD-SYMBOL(<ls_repo>).
+      <ls_repo>-package = to_upper( condense( <ls_repo>-package ) ).
+    ENDLOOP.
+    LOOP AT gs-deployment_descriptors ASSIGNING FIELD-SYMBOL(<ls_deployment>).
+      <ls_deployment>-kind        = condense( <ls_deployment>-kind ).
+      <ls_deployment>-badi        = to_upper( condense( <ls_deployment>-badi ) ).
+      <ls_deployment>-filter      = to_upper( condense( <ls_deployment>-filter ) ).
+    ENDLOOP.
+    r = abap_true.
+  ENDMETHOD.
+
+
+  METHOD raw_url.
+    DATA(lv_url) = condense( CONV string( i_url ) ).
+    IF to_lower( lv_url ) CP '*.json'.
+      r = lv_url.
+      RETURN.
+    ENDIF.
+    FIND PCRE `^https://github\.com/([^/]+)/([^/]+?)(\.git)?/?$` IN lv_url IGNORING CASE
+      SUBMATCHES DATA(lv_owner) DATA(lv_repo).
+    IF sy-subrc = 0.
+      r = |https://raw.githubusercontent.com/{ lv_owner }/{ lv_repo }/main/installer/installation-descriptor.json|.
+    ENDIF.
+  ENDMETHOD.
+
+
+  METHOD package_kind.
+    r = COND #( WHEN to_lower( i_language_version ) = `standardabap` THEN space ELSE '5' ).
+  ENDMETHOD.
+
+
+  METHOD fetch.
+    DATA lo_client  TYPE REF TO if_http_client.
+    DATA lv_code    TYPE i.
+    DATA lv_reason  TYPE string.
+    DATA lv_message TYPE string.
+    CLEAR: e_json, e_error.
+    cl_http_client=>create_by_url( EXPORTING  url    = i_url
+                                   IMPORTING  client = lo_client
+                                   EXCEPTIONS OTHERS = 1 ).
+    IF sy-subrc <> 0 OR lo_client IS NOT BOUND.
+      e_error = |HTTP client for { i_url } not created (rc { sy-subrc })|.
+      RETURN.
+    ENDIF.
+    lo_client->request->set_method( 'GET' ).
+    lo_client->send( EXCEPTIONS OTHERS = 1 ).
+    IF sy-subrc = 0.
+      lo_client->receive( EXCEPTIONS OTHERS = 1 ).
+    ENDIF.
+    IF sy-subrc <> 0.
+      lo_client->get_last_error( IMPORTING message = lv_message ).
+      e_error = |Installation descriptor not read from { i_url }: { lv_message } (SSL client certificates as | &&
+                |for abapGit, STRUST)|.
+      lo_client->close( EXCEPTIONS OTHERS = 1 ).
+      RETURN.
+    ENDIF.
+    lo_client->response->get_status( IMPORTING code = lv_code reason = lv_reason ).
+    e_json = lo_client->response->get_cdata( ).
+    lo_client->close( EXCEPTIONS OTHERS = 1 ).
+    IF lv_code <> 200.
+      e_error = |Installation descriptor not found: HTTP { lv_code } { lv_reason } for { i_url } - the repository | &&
+                |needs installer/installation-descriptor.json on branch main (private repository: not readable)|.
+      CLEAR e_json.
+    ENDIF.
+  ENDMETHOD.
+
+
+  METHOD fetch_abapgit.
+    " abapGit API (ZCL_ABAPGIT_GIT_PORCELAIN=>PULL_BY_BRANCH), called dynamically: the kit has no
+    " static dependency on abapGit. Reads the files of branch main without changing anything
+    DATA lr_result TYPE REF TO data.
+    DATA lv_branch TYPE string VALUE `refs/heads/main`.
+    DATA lv_repo   TYPE string.
+    FIELD-SYMBOLS: <ls_result> TYPE any,
+                   <lt_files>  TYPE ANY TABLE,
+                   <ls_file>   TYPE any,
+                   <lv_path>   TYPE any,
+                   <lv_name>   TYPE any,
+                   <lv_data>   TYPE xstring.
+    CLEAR: e_json, e_error.
+    lv_repo = i_repo.
+    TRY.
+        CREATE DATA lr_result TYPE ('ZCL_ABAPGIT_GIT_PORCELAIN=>TY_PULL_RESULT').
+        ASSIGN lr_result->* TO <ls_result>.
+        DATA(lt_parameters) = VALUE abap_parmbind_tab(
+          ( name = 'IV_URL'         kind = cl_abap_objectdescr=>exporting value = REF #( lv_repo ) )
+          ( name = 'IV_BRANCH_NAME' kind = cl_abap_objectdescr=>exporting value = REF #( lv_branch ) )
+          ( name = 'RS_RESULT'      kind = cl_abap_objectdescr=>receiving value = lr_result ) ).
+        CALL METHOD ('ZCL_ABAPGIT_GIT_PORCELAIN')=>('PULL_BY_BRANCH') PARAMETER-TABLE lt_parameters.
+        ASSIGN COMPONENT 'FILES' OF STRUCTURE <ls_result> TO <lt_files>.
+        IF sy-subrc = 0.
+          LOOP AT <lt_files> ASSIGNING <ls_file>.
+            ASSIGN COMPONENT 'PATH' OF STRUCTURE <ls_file> TO <lv_path>.
+            CHECK sy-subrc = 0 AND <lv_path> = `/installer/`.
+            ASSIGN COMPONENT 'FILENAME' OF STRUCTURE <ls_file> TO <lv_name>.
+            CHECK sy-subrc = 0 AND <lv_name> = `installation-descriptor.json`.
+            ASSIGN COMPONENT 'DATA' OF STRUCTURE <ls_file> TO <lv_data>.
+            CHECK sy-subrc = 0.
+            e_json = cl_abap_codepage=>convert_from( <lv_data> ).
+            RETURN.
+          ENDLOOP.
+        ENDIF.
+        e_error = |installer/installation-descriptor.json not in { i_repo } (branch main)|.
+      CATCH cx_root INTO DATA(lx_git).
+        e_error = |{ lx_git->get_text( ) } (abapGit developer version needed)|.
+    ENDTRY.
+  ENDMETHOD.
+
+ENDCLASS.
 
 
 CLASS lcl_kit DEFINITION FINAL.
@@ -401,8 +597,12 @@ CLASS lcl_kit DEFINITION FINAL.
            END OF ty_issue,
            tt_issue TYPE STANDARD TABLE OF ty_issue WITH EMPTY KEY.
 
-    CLASS-METHODS set_defaults.
     CLASS-METHODS set_texts.
+    " selection screen: defaults from the installation descriptor, fields of the mode, F1, request check
+    CLASS-METHODS apply_defaults IMPORTING i_proposals TYPE abap_bool.
+    CLASS-METHODS screen_output.
+    CLASS-METHODS screen_check.
+    CLASS-METHODS show_help IMPORTING i_field TYPE csequence.
     METHODS run.
 
   PRIVATE SECTION.
@@ -452,15 +652,17 @@ CLASS lcl_kit DEFINITION FINAL.
              step     TYPE i,
              name     TYPE string,
              selected TYPE abap_bool,
-             depends  TYPE string,
+             depends  TYPE string_table,
              url      TYPE string,
              package  TYPE devclass,
+             optional TYPE abap_bool,
+             text     TYPE string,
            END OF ty_repo,
            tt_repo     TYPE STANDARD TABLE OF ty_repo WITH EMPTY KEY,
            tt_inactive TYPE STANDARD TABLE OF dwinactiv WITH EMPTY KEY,
            tt_devclass TYPE STANDARD TABLE OF devclass WITH EMPTY KEY,
-           " content definition of a repository (app descriptor implementing P_DINTF, components
-           " taken by name) - launchpad catalog and apps, SU24 values
+           " content beyond abapGit: launchpad catalogs (installation descriptor), apps and SU24 values
+           " (deployment descriptors, BAdI result taken over by component names)
            BEGIN OF ty_c_text,
              langu    TYPE string,
              title    TYPE string,
@@ -499,7 +701,34 @@ CLASS lcl_kit DEFINITION FINAL.
              catalogs TYPE STANDARD TABLE OF ty_c_catalog WITH EMPTY KEY,
              apps     TYPE STANDARD TABLE OF ty_c_app WITH EMPTY KEY,
              su24     TYPE STANDARD TABLE OF ty_c_su24 WITH EMPTY KEY,
-           END OF ty_content.
+           END OF ty_content,
+           " result of one deployment descriptor (BAdI method GET_DESCRIPTOR), taken over by component
+           " names - a component the BAdI result does not have stays empty
+           BEGIN OF ty_c_descriptor,
+             launchpad_app TYPE ty_c_app,
+             su24          TYPE ty_c_su24,
+           END OF ty_c_descriptor,
+           " deployment descriptor of one service binding or job catalog of the installation
+           BEGIN OF ty_c_object,
+             object     TYPE trobjtype,
+             obj_name   TYPE sobj_name,
+             devclass   TYPE devclass,
+             descriptor TYPE ty_c_descriptor,
+           END OF ty_c_object,
+           BEGIN OF ty_c_error,
+             object   TYPE trobjtype,
+             obj_name TYPE sobj_name,
+             text     TYPE string,
+           END OF ty_c_error,
+           " choice in a selection popup (repositories, steps)
+           BEGIN OF ty_choice,
+             sel  TYPE c LENGTH 1,
+             name TYPE c LENGTH 30,
+             kind TYPE c LENGTH 12,
+             info TYPE c LENGTH 250,
+           END OF ty_choice,
+           tt_choice TYPE STANDARD TABLE OF ty_choice WITH EMPTY KEY,
+           ty_category TYPE c LENGTH 14.
 
     CONSTANTS: c_git     TYPE string VALUE `Git problem`,
                c_install TYPE string VALUE `Installation`,
@@ -524,6 +753,22 @@ CLASS lcl_kit DEFINITION FINAL.
     DATA mv_content_read  TYPE abap_bool.
     DATA mv_content_error TYPE string.
     DATA mv_content_sources TYPE string.
+    " deployment descriptors of the whole installation, read once per run (before anything is deleted)
+    DATA mt_descriptors    TYPE STANDARD TABLE OF ty_c_object WITH EMPTY KEY.
+    DATA mv_desc_read      TYPE abap_bool.
+    DATA mt_content_errors TYPE STANDARD TABLE OF ty_c_error WITH EMPTY KEY.
+    DATA mt_badi_missing   TYPE STANDARD TABLE OF ty_c_error WITH EMPTY KEY.
+    DATA mt_kind_unknown   TYPE STANDARD TABLE OF ty_c_error WITH EMPTY KEY.
+    " selected repositories (names in upper case)
+    DATA mt_repo_sel TYPE string_table.
+    " execution: SAFE steps (P_SAFE / step popup), deselected SAFE categories, categories listed in
+    " the step popup (without "later rounds" only these), explicit go for categories (S_GO, popup, click)
+    DATA mv_safe     TYPE abap_bool.
+    DATA mv_later    TYPE abap_bool VALUE abap_true.
+    DATA mt_skip     TYPE string_table.
+    DATA mt_listed   TYPE string_table.
+    DATA mr_go       TYPE RANGE OF ty_category.
+    DATA mv_executed TYPE abap_bool.
     " subpackages a pull could not create without change recording: "package|repository package"
     DATA mt_record_pkgs TYPE string_table.
     " a pull or purge ran: service groups may be new, the gateway hub cache is outdated
@@ -587,7 +832,9 @@ CLASS lcl_kit DEFINITION FINAL.
     METHODS find_g4ba_not_published.
     METHODS find_su24_empty.
     METHODS find_app_auth.
-    " content from the app descriptors of the repositories (P_DINTF): launchpad and SU24
+    " content from the deployment descriptors (BAdI of the installation descriptor): launchpad and SU24
+    METHODS read_descriptors.
+    METHODS add_content_findings IMPORTING i_kind TYPE string.
     METHODS content RETURNING VALUE(rs) TYPE ty_content.
     METHODS content_of IMPORTING i_root     TYPE devclass
                        EXPORTING es_content TYPE ty_content
@@ -634,7 +881,9 @@ CLASS lcl_kit DEFINITION FINAL.
                         RETURNING VALUE(r) TYPE string.
     METHODS expected_packages RETURNING VALUE(rt) TYPE tt_expected.
     METHODS package_exists IMPORTING i_devclass TYPE devclass RETURNING VALUE(r) TYPE abap_bool.
-    METHODS is_nac IMPORTING i_devclass TYPE devclass RETURNING VALUE(r) TYPE abap_bool.
+    " ABAP language version by the installation descriptor ('5' ABAP Cloud, ' ' Standard ABAP)
+    METHODS language_of IMPORTING i_devclass TYPE devclass RETURNING VALUE(r) TYPE char1.
+    METHODS is_standard IMPORTING i_devclass TYPE devclass RETURNING VALUE(r) TYPE abap_bool.
     METHODS target_attributes IMPORTING i_devclass TYPE devclass
                               EXPORTING e_source   TYPE string
                                         es_attr    TYPE ty_pkg.
@@ -648,17 +897,23 @@ CLASS lcl_kit DEFINITION FINAL.
     METHODS copy_package_attributes IMPORTING i_name   TYPE sobj_name
                                               i_test   TYPE abap_bool
                                     RETURNING VALUE(r) TYPE string.
-    METHODS set_root_cloud IMPORTING i_test TYPE abap_bool RETURNING VALUE(r) TYPE string.
     METHODS save_package_attributes IMPORTING i_devclass TYPE devclass
                                               is_attr    TYPE ty_pkg
                                     RETURNING VALUE(r)   TYPE string.
     METHODS record_object IMPORTING i_object TYPE trobjtype i_name TYPE sobj_name
                           RETURNING VALUE(r) TYPE string.
     " risk and explanation per category: SAFE (official API, recorded in P_TRKORR) or CRITICAL
-    " (direct table change, data loss, uninstall - only with P_GO)
+    " (direct table change, data loss, uninstall - only with an explicit go)
     METHODS is_critical IMPORTING i_category TYPE csequence RETURNING VALUE(r) TYPE abap_bool.
     METHODS explain IMPORTING i_category TYPE csequence RETURNING VALUE(r) TYPE string.
-    METHODS go_given IMPORTING i_category TYPE csequence RETURNING VALUE(r) TYPE abap_bool.
+    METHODS may_execute IMPORTING i_category TYPE csequence RETURNING VALUE(r) TYPE abap_bool.
+    " dialog: repositories and steps chosen in popups
+    METHODS start_dialog RETURNING VALUE(r) TYPE abap_bool.
+    METHODS select_repositories IMPORTING i_dialog TYPE abap_bool RETURNING VALUE(r) TYPE abap_bool.
+    METHODS select_steps RETURNING VALUE(r) TYPE abap_bool.
+    METHODS popup_select IMPORTING i_title TYPE csequence CHANGING ct_rows TYPE tt_choice
+                         RETURNING VALUE(r) TYPE abap_bool.
+    METHODS all_selected RETURNING VALUE(r) TYPE abap_bool.
     METHODS add_summary.
     " installation via the abapGit API
     METHODS repo_catalog RETURNING VALUE(rt) TYPE tt_repo.
@@ -713,111 +968,273 @@ ENDCLASS.
 
 CLASS lcl_kit IMPLEMENTATION.
 
-  METHOD set_defaults.
-    " Defaults for ABAP-PRC; the root package is named differently in some systems
-    SELECT SINGLE devclass FROM tdevc
-      WHERE devclass = 'ZABAP_PROCESSING_CENTER_ALL' OR devclass = 'Z_ABAP_PROCESSING_CENTER_ALL'
-      INTO @p_all.
-    IF p_all IS INITIAL.
-      p_all = 'ZABAP_PROCESSING_CENTER_ALL'.
-    ENDIF.
-    p_tplac  = 'ZABAP_PRC_AC'.
-    p_tplnac = 'ZABAP_PRC_NAC'.
-    p_man    = 'ZABAP_PRC_MANUAL'.
-    p_mannac = 'ZABAP_PRC_MANUAL_NAC'.
-    " repositories: step|name|URL|package|depends on (name); order = installation order
-    s_repos[] = VALUE #( sign = 'I' option = 'EQ'
-      ( low = '1|Tools|https://github.com/brandeis-consulting/abap-prc-tools|ZABAP_PROCESSING_CENTER_TOOLS|' )
-      ( low = '2|Core|https://github.com/brandeis-consulting/abap-prc|ZABAP_PROCESSING_CENTER|' )
-      ( low = '3|Demos|https://github.com/brandeis-consulting/abap-prc-demo|ZABAP_PROCESSING_CENTER_DEMO|Core' )
-      ( low = '4|Tests|https://github.com/brandeis-consulting/abap-prc-test|ZABAP_PROCESSING_CENTER_TEST|Core' ) ).
-    " package structure below the root: package|parent (ROOT = P_ALL)|description
-    s_struc[] = VALUE #( sign = 'I' option = 'EQ'
-      ( low = 'ZABAP_PROCESSING_CENTER|ROOT|ABAP-PRC: Core' )
-      ( low = 'ZABAP_PROCESSING_CENTER_TEST|ROOT|ABAP-PRC: Tests' )
-      ( low = 'ZABAP_PROCESSING_CENTER_DEMO|ROOT|ABAP-PRC: Demos' )
-      ( low = 'ZABAP_PROCESSING_CENTER_TOOLS|ROOT|ABAP-PRC: Internal tools' )
-      ( low = 'ZABAP_PRC_MANUAL|ROOT|ABAP-PRC: Content installed manually (not in a repository)' )
-      ( low = 'ZABAP_PRC_AC|ZABAP_PROCESSING_CENTER|ABAP-PRC: Core - ABAP Cloud' )
-      ( low = 'ZABAP_PRC_NAC|ZABAP_PROCESSING_CENTER|ABAP-PRC: Core - Standard ABAP (on-premise only)' )
-      ( low = 'ZABAP_PRC_TEST_AC|ZABAP_PROCESSING_CENTER_TEST|ABAP-PRC Test: ABAP Cloud' )
-      ( low = 'ZABAP_PRC_TEST_NAC|ZABAP_PROCESSING_CENTER_TEST|ABAP-PRC Test: Standard ABAP (on-premise only)' )
-      ( low = 'ZABAP_PRC_DEMO_AC|ZABAP_PROCESSING_CENTER_DEMO|ABAP-PRC Demo: ABAP Cloud' )
-      ( low = 'ZABAP_PRC_DEMO_NAC|ZABAP_PROCESSING_CENTER_DEMO|ABAP-PRC Demo: Standard ABAP (on-premise only)' )
-      ( low = 'ZABAP_PRC_TOOLS_AC|ZABAP_PROCESSING_CENTER_TOOLS|ABAP-PRC Tools: Test and demo data' )
-      ( low = 'ZABAP_PRC_TOOLS_NAC|ZABAP_PROCESSING_CENTER_TOOLS|ABAP-PRC Tools: Translation and repair (Standard ABAP)' )
-      ( low = 'ZABAP_PRC_MANUAL_NAC|ZABAP_PRC_MANUAL|ABAP-PRC: Content installed manually - Standard ABAP' ) ).
-    s_root[] = VALUE #( ( sign = 'I' option = 'EQ' low = p_all ) ).
-    s_pref[] = VALUE #( sign = 'I' option = 'CP'
-                        ( low = 'ZPRC*' )     ( low = 'Z*_PRC_*' )  ( low = 'ZUIPRC*' )
-                        ( low = 'ZPRCDEMO*' ) ( low = 'ZABAP_PRC*' ) ( low = 'ZBALI_PRC*' )
-                        ( low = 'ZABAP_PROCESSING_CENTER*' ) ( low = 'Z_ABAP_PROCESSING_CENTER*' ) ).
+  METHOD set_texts.
+    " labels say what happens when the field is set (F1 explains the details)
+    t_b01    = 'Mode'.
+    t_inst   = 'Install, update or repair'.
+    t_uninst = 'Uninstall (deletes objects and data)'.
+    t_b02    = 'Installation'.
+    t_url    = 'Entry repository (GitHub)'.
+    t_all    = 'Root package (all below)'.
+    t_trkorr = 'Record changes in request'.
+    t_test   = 'Test run only (nothing is changed)'.
+    t_adv    = 'Show advanced settings'.
+    t_b03    = 'Advanced: repositories and execution without dialog'.
+    t_repo   = 'Repositories (empty = required)'.
+    t_safe   = 'Execute SAFE steps without asking'.
+    t_sgo    = 'Go for CRITICAL categories'.
+    t_nodisp = 'No list and no popups (log only)'.
+    t_b04    = 'Advanced: packages and object set'.
+    t_tplac  = 'Template ABAP Cloud'.
+    t_tplnac = 'Template Standard ABAP'.
+    t_man    = 'Manual content (ABAP Cloud)'.
+    t_mannac = 'Manual content (Standard ABAP)'.
+    t_root   = 'Packages (incl. subpackages)'.
+    t_pref   = 'Name patterns'.
+    t_b05    = 'Advanced: Basis steps (otherwise role administration)'.
+    t_basis  = 'Create role, business catalog (local), assign role to user'.
+    t_user   = 'User (role, authorization check)'.
+    t_role   = 'Role (PFCG)'.
+    t_bcat   = 'Business catalog (local)'.
+    t_rltrk  = 'Record role in request'.
+    t_b06    = 'Advanced: single repairs and tool'.
+    t_target = 'Move objects w/o package to'.
+    t_langv  = 'Set language version ''-'' to'.
+    t_wl     = 'Tool: put CDS/RAP objects into the worklist'.
   ENDMETHOD.
 
 
-  METHOD set_texts.
-    t_b06    = 'Installation (order: tools, core, demos, tests)'.
-    t_r1     = 'Repository step 1 (default: Tools, decoupled)'.
-    t_r2     = 'Repository step 2 (default: Core)'.
-    t_r3     = 'Repository step 3 (default: Demos, optional)'.
-    t_r4     = 'Repository step 4 (default: Tests, optional)'.
-    t_uninst = 'Uninstall the selected repositories (objects and data!)'.
-    t_go     = 'Go: also CRITICAL repairs (read column EXPLAIN first)'.
-    t_sgo    = 'Go only for categories'.
-    t_b07    = 'Project (default: ABAP-PRC)'.
-    t_repos  = 'Repos: step|name|URL|pkg|dep.'.
-    t_struc  = 'Packages: pkg|parent|text'.
-    t_man    = 'Manual content (ABAP Cloud)'.
-    t_mannac = 'Manual content (Standard ABAP)'.
-    t_gitusr = 'GitHub user (private repos)'.
-    t_gittok = 'GitHub token (not saved)'.
-    t_b01    = 'Object set'.
-    t_root   = 'Packages (incl. subpackages)'.
-    t_pref   = 'Name patterns'.
-    t_b02    = 'Git problems'.
-    t_c1     = 'TADIR entry without object'.
-    t_c2     = 'Source without TADIR entry'.
-    t_c3     = 'Object without package'.
-    t_c4     = 'Language version ''-'''.
-    t_c5     = 'Worklist entry without TADIR'.
-    t_c6     = 'Service group without hash'.
-    t_c7     = 'Lock without request entry'.
-    t_b05    = 'Package structure'.
-    t_c8     = 'Package of the standard structure missing'.
-    t_c9     = 'Package attributes differ from template'.
-    t_all    = 'Root package'.
-    t_tplac  = 'Template ABAP Cloud'.
-    t_tplnac = 'Template Standard ABAP (_NAC)'.
-    t_trkorr = 'Request for new packages'.
-    t_b03    = 'Follow-up tasks and tool'.
-    t_f1     = 'Binding not activated'.
-    t_f2     = 'Service group not published'.
-    t_f3     = 'No SU24 default values'.
-    t_f4     = 'Authorizations of the apps for user'.
-    t_f5     = 'Launchpad and SU24 content of the apps'.
-    t_b08    = 'Basis steps (optional, otherwise role administration)'.
-    t_basis  = 'Role, business catalog (local), profile, assign to user (P_USER)'.
-    t_role   = 'Role (PFCG)'.
-    t_bcat   = 'Business catalog (local)'.
-    t_rltrk  = 'Customizing request for the role'.
-    t_wl     = 'Tool: CDS/RAP to worklist'.
-    t_b04    = 'Repair'.
-    t_target = 'Target package (NO_PACKAGE)'.
-    t_langv  = 'Language version (LANG_DASH)'.
-    t_fixall = 'Repair all rows'.
-    t_test   = 'Test run'.
-    t_nodisp = 'No ALV (log only)'.
+  METHOD apply_defaults.
+    " empty settings take the values of the installation descriptor. Role and business catalog are
+    " proposals: on the screen they are filled once, an emptied field means "no such step"
+    DATA(ls_desc) = lcl_descriptor=>gs.
+    IF p_all IS INITIAL.
+      p_all = ls_desc-root_package.
+    ENDIF.
+    IF p_tplac IS INITIAL.
+      p_tplac = ls_desc-templates-abap_cloud.
+    ENDIF.
+    IF p_tplnac IS INITIAL.
+      p_tplnac = ls_desc-templates-standard_abap.
+    ENDIF.
+    IF p_man IS INITIAL.
+      p_man = ls_desc-manual_content-abap_cloud.
+    ENDIF.
+    IF p_mannac IS INITIAL.
+      p_mannac = ls_desc-manual_content-standard_abap.
+    ENDIF.
+    IF s_pref[] IS INITIAL.
+      s_pref[] = VALUE #( FOR lv_pattern IN ls_desc-object_patterns
+                          ( sign = 'I' option = COND #( WHEN lv_pattern CA '*+' THEN 'CP' ELSE 'EQ' )
+                            low = to_upper( lv_pattern ) ) ).
+    ENDIF.
+    IF i_proposals = abap_true.
+      IF p_role IS INITIAL.
+        p_role = ls_desc-launchpad-role.
+      ENDIF.
+      IF p_bcat IS INITIAL.
+        p_bcat = ls_desc-launchpad-business_catalog.
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
+
+  METHOD screen_output.
+    " the installation descriptor of the entry repository gives the defaults - read once per URL
+    IF gv_desc_url <> p_url.
+      gv_desc_url = p_url.
+      IF lcl_descriptor=>load( i_url = p_url i_json = p_desc ) = abap_true.
+        apply_defaults( abap_true ).
+      ELSE.
+        MESSAGE lcl_descriptor=>gv_error TYPE 'S' DISPLAY LIKE 'W'.
+      ENDIF.
+    ENDIF.
+    " only the fields of the chosen mode; the rest with "Show advanced settings"
+    LOOP AT SCREEN INTO DATA(ls_screen).
+      IF ( ls_screen-group1 = 'ADV' AND p_adv = abap_false )
+         OR ( ls_screen-group1 = 'URL' AND p_inst = abap_false AND p_adv = abap_false ).
+        ls_screen-active = 0.
+        MODIFY SCREEN FROM ls_screen.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD screen_check.
+    " a real run in a root package with change recording needs a request: every change is recorded
+    CHECK sscrfields-ucomm = 'ONLI' AND p_test = abap_false AND p_trkorr IS INITIAL AND p_all IS NOT INITIAL.
+    SELECT SINGLE korrflag FROM tdevc WHERE devclass = @p_all INTO @DATA(lv_record).
+    IF lv_record = abap_true.
+      MESSAGE |Root package { p_all } records changes: enter a request (or start a test run)| TYPE 'E'.
+    ENDIF.
+  ENDMETHOD.
+
+
+  METHOD show_help.
+    " F1 on a field: what happens, whether it is critical, reversible, transported
+    DATA lv_what       TYPE string.
+    DATA lv_critical   TYPE string VALUE `No.`.
+    DATA lv_reversible TYPE string VALUE `Nothing to undo: the setting itself changes nothing.`.
+    DATA lv_transport  TYPE string VALUE `Not applicable.`.
+    CASE i_field.
+      WHEN 'P_INST'.
+        lv_what = `Checks the installation against the installation descriptor and the GitHub repositories, then ` &&
+                  `installs what is missing, updates what differs (pull) and repairs what partial pulls left ` &&
+                  `behind. An installation is a repair of an empty system. In dialog a popup asks which ` &&
+                  `repositories; in a real run a second popup asks which steps to execute.`.
+        lv_critical = `The mode itself no. CRITICAL steps (column RISK) run only when you select them explicitly.`.
+        lv_reversible = `Per step - column EXPLAIN of the result list.`.
+        lv_transport = `Every change is recorded in the request (field "Record changes in request").`.
+      WHEN 'P_UNINST'.
+        lv_what = `Removes the selected repositories in reverse order: launchpad content first, then all ` &&
+                  `objects including table data (abapGit purge), the empty packages and the abapGit ` &&
+                  `registration. The deployment descriptors are read before anything is deleted. The empty root ` &&
+                  `package stays.`.
+        lv_critical = `Yes: every uninstall step is CRITICAL and runs only when you select it.`.
+        lv_reversible = `Only by a new installation (table data is lost).`.
+        lv_transport = `The deletions are recorded in the request - a transport deletes them in the follow-on ` &&
+                       `systems as well. The abapGit registration is local.`.
+      WHEN 'P_URL'.
+        lv_what = `Entry repository on GitHub. The kit reads installer/installation-descriptor.json on branch main via HTTPS ` &&
+                  `(raw.githubusercontent.com, SSL setup as for abapGit). The descriptor names root package, ` &&
+                  `templates, package structure with language versions, repositories, deployment descriptor BAdI and ` &&
+                  `launchpad catalogs - the kit contains no project-specific values. Reading changes nothing.`.
+      WHEN 'P_ALL'.
+        lv_what = `Root package of the installation (default from the installation descriptor). The packages of ` &&
+                  `the descriptor are created below it, all checks look at this tree only. Create it beforehand ` &&
+                  `as ABAP for Cloud Development, together with the two template packages (software component ` &&
+                  `and transport layer differ per system).`.
+      WHEN 'P_TRKORR'.
+        lv_what = `Request in which the kit records every change (packages, pulls, activation, launchpad, SU24), ` &&
+                  `so that a transport landscape receives the same state. Needed for a real run when the root ` &&
+                  `package records changes; a local root package needs none.`.
+        lv_transport = `Yes - this is the request that is transported.`.
+      WHEN 'P_TEST'.
+        lv_what = `Test run: the kit checks everything and shows for every step what it would do (status ` &&
+                  `TESTED). Nothing is changed. Without the check mark the real run starts: in dialog you choose ` &&
+                  `the steps in a popup.`.
+      WHEN 'P_ADV'.
+        lv_what = `Shows all other settings with their defaults from the installation descriptor.`.
+      WHEN 'S_REPO'.
+        lv_what = `Repositories (names from the installation descriptor) for runs without dialog (SUBMIT, ` &&
+                  `background). Empty: install = the required repositories, uninstall = all. Required ` &&
+                  `repositories and the repositories a selected one depends on are always included. In dialog ` &&
+                  `a popup asks instead.`.
+      WHEN 'P_SAFE'.
+        lv_what = `Runs without dialog: executes all SAFE steps (official APIs, recorded in the request) in ` &&
+                  `rounds until nothing is left - one run installs everything. Without it the kit only checks. ` &&
+                  `In dialog a popup asks instead.`.
+        lv_reversible = `Per step - column EXPLAIN.`.
+        lv_transport = `Yes, in the request.`.
+      WHEN 'S_GO'.
+        lv_what = `Runs without dialog: CRITICAL categories (column RISK, e.g. UNINST_OBJ, LANG_DASH; patterns ` &&
+                  `like UNINST_* allowed) that may run. Critical steps change tables directly where SAP has no ` &&
+                  `API, delete data or uninstall; without a go they stay open with GO NEEDED. Read column ` &&
+                  `EXPLAIN in a test run first. In dialog you select them in the step popup.`.
+        lv_critical = `Yes - this field is the go.`.
+        lv_reversible = `Per category - column EXPLAIN.`.
+        lv_transport = `Per category - column EXPLAIN.`.
+      WHEN 'P_NODISP'.
+        lv_what = `No result list and no popups (for SUBMIT from tests): the findings go to memory ID ` &&
+                  `ZPRC_INSTALL_AND_REPAIR_KIT and to table ZPRC_GIT_FINDING (if it exists).`.
+      WHEN 'P_TPLAC' OR 'P_TPLNAC'.
+        lv_what = `Package the customer created as template for the packages of this language version: the ` &&
+                  `kit gives new and existing packages of that language version its software component and ` &&
+                  `transport layer (PKG_ATTR, package API). Default from the installation descriptor.`.
+        lv_reversible = `Package attributes: in SE21/ADT.`.
+        lv_transport = `Package changes are recorded in the request (R3TR DEVC).`.
+      WHEN 'P_MAN' OR 'P_MANNAC'.
+        lv_what = `Package for content that is installed manually and is not part of a repository (service ` &&
+                  `groups, SU22 values, technical catalogs, launchpad apps): the kit moves such objects there ` &&
+                  `(MANUAL_CONTENT) and creates the launchpad content there. Default from the installation descriptor.`.
+        lv_reversible = `Moved objects: move them back.`.
+        lv_transport = `Moves and new content are recorded in the request.`.
+      WHEN 'S_ROOT'.
+        lv_what = `Packages (with subpackages) whose objects are checked; empty = the root package.`.
+      WHEN 'S_PREF'.
+        lv_what = `Name patterns of the objects (default from the installation descriptor): objects without ` &&
+                  `package, sources without TADIR entry and locks are found by name.`.
+      WHEN 'P_BASIS'.
+        lv_what = `Basis steps, usually done by the role administration: creates or extends the role with the ` &&
+                  `technical catalog(s) and the SU24 authorizations, generates the profile, assigns the role ` &&
+                  `to the user and fills the business catalog (customizing of this client). Uninstall: deletes ` &&
+                  `the role if the kit created it. In dialog the kit asks at the start.`.
+        lv_critical = `Changes authorizations of users.`.
+        lv_reversible = `In PFCG/SU01 and the Launchpad Content Manager.`.
+        lv_transport = `Role: in the customizing request for the role, if given. Business catalog: NOT ` &&
+                       `transported (repeat in every client).`.
+      WHEN 'P_USER'.
+        lv_what = `User whose authorizations for the apps are checked (APP_AUTH, read only) and who gets the role ` &&
+                  `with the Basis steps.`.
+      WHEN 'P_ROLE'.
+        lv_what = `Role of the Basis steps (proposal of the installation descriptor). Empty = no role step. A role ` &&
+                  `the kit did not create is never changed, assigned or deleted.`.
+      WHEN 'P_BCAT'.
+        lv_what = `Business catalog of the Basis steps (proposal of the installation descriptor), customizing of ` &&
+                  `this client. Empty = no business catalog step.`.
+      WHEN 'P_RLTRK'.
+        lv_what = `Customizing request in which the role of the Basis steps is recorded; empty = not recorded.`.
+      WHEN 'P_TARGET'.
+        lv_what = `Package for objects without valid package (NO_PACKAGE); empty = no repair offered.`.
+        lv_reversible = `Assign the objects back.`.
+        lv_transport = `Not recorded by the kit.`.
+      WHEN 'P_LANGV'.
+        lv_what = `ABAP language version for objects with version '-' (LANG_DASH): 5 = ABAP for Cloud ` &&
+                  `Development, blank = Standard ABAP.`.
+        lv_critical = `The repair is CRITICAL (direct table change) and runs only with a go.`.
+      WHEN 'P_WL'.
+        lv_what = `Tool: puts the CDS/RAP objects of the installation into the inactive worklist, so that one ` &&
+                  `mass activation activates them (e.g. views with errors that are not inactive).`.
+        lv_reversible = `Remove them from the worklist.`.
+        lv_transport = `Local only; the activation is recorded in a request.`.
+      WHEN OTHERS.
+        RETURN.
+    ENDCASE.
+    DATA(lv_html) =
+      |<html><body style="font-family:Arial,sans-serif;font-size:10pt">| &&
+      |<p><b>What happens:</b> { escape( val = lv_what format = cl_abap_format=>e_html_text ) }</p>| &&
+      |<p><b>Critical:</b> { escape( val = lv_critical format = cl_abap_format=>e_html_text ) }</p>| &&
+      |<p><b>Reversible:</b> { escape( val = lv_reversible format = cl_abap_format=>e_html_text ) }</p>| &&
+      |<p><b>Transported:</b> { escape( val = lv_transport format = cl_abap_format=>e_html_text ) }</p>| &&
+      |</body></html>|.
+    cl_abap_browser=>show_html( title       = CONV #( i_field )
+                                html_string = lv_html
+                                size        = cl_abap_browser=>small ).
   ENDMETHOD.
 
 
   METHOD run.
-    " P_FIXALL without P_TEST: detect and repair in rounds while there is progress
     DATA lt_history TYPE tt_issue.
     DATA lv_last_signature TYPE string.
-    " a new installation of four repositories needs 8 rounds before the object checks run;
-    " the round limit is only a safety net, the loop ends earlier when there is no progress
-    DATA(lv_rounds) = COND i( WHEN p_fixall = abap_false OR p_test = abap_true THEN 1
-                              ELSE 16 ).
+    DATA(lv_dialog) = xsdbool( sy-batch = abap_false AND p_nodisp = abap_false ).
+
+    " installation descriptor: read again for every run (the screen may show an older state)
+    IF lcl_descriptor=>load( i_url = p_url i_json = p_desc ) = abap_false.
+      add( i_prio = 0 i_kind = c_install i_category = 'NO_DESCRIPTOR' i_object = 'DEVC' i_name = CONV #( p_all )
+           i_info = lcl_descriptor=>gv_error ).
+      add_summary( ).
+      save( ).
+      IF p_nodisp = abap_false.
+        display( ).
+      ENDIF.
+      RETURN.
+    ENDIF.
+    " role and business catalog are proposed here only when no screen proposed them
+    apply_defaults( xsdbool( gv_desc_url IS INITIAL ) ).
+    mv_safe = p_safe.
+    mr_go = CORRESPONDING #( s_go[] ).
+    IF lv_dialog = abap_true.
+      IF start_dialog( ) = abap_false.
+        RETURN.
+      ENDIF.
+    ELSE.
+      select_repositories( abap_false ).
+    ENDIF.
+
+    " test run: one round, every step shows what it would do. Real run: detection and the chosen
+    " steps repeat in rounds while there is progress; a new installation of four repositories needs
+    " 8 rounds before the object checks run - the round limit is only a safety net
+    DATA(lv_rounds) = COND i( WHEN p_test = abap_true THEN 1 ELSE 16 ).
     DATA(lv_round) = 0.
 
     resolve_packages( ).
@@ -838,16 +1255,25 @@ CLASS lcl_kit IMPLEMENTATION.
       ELSE.
         detect( ).
       ENDIF.
-      IF p_fixall = abap_false OR count_status( i_status = c_open i_open_only = abap_true ) = 0.
+      IF count_status( i_status = c_open i_open_only = abap_true ) = 0.
         EXIT.
       ENDIF.
-      fix_all( ).
       IF p_test = abap_true.
+        fix_all( ).
         EXIT.
       ENDIF.
+      " dialog: the user chooses the steps after the first detection
+      IF lv_round = 1 AND lv_dialog = abap_true AND select_steps( ) = abap_false.
+        EXIT.
+      ENDIF.
+      IF mv_safe = abap_false AND mr_go IS INITIAL.
+        EXIT.    " nothing to execute: check only
+      ENDIF.
+      mv_executed = abap_true.
+      fix_all( ).
       " no progress = nothing done AND the same open findings as in the previous round (a pull that
-      " fails may create packages whose attributes the next detection repairs, e.g. _NAC subpackages
-      " created as ABAP Cloud like their parent)
+      " fails may create packages whose attributes the next detection repairs, e.g. Standard ABAP
+      " subpackages created as ABAP Cloud like their parent)
       DATA(lv_signature) = ``.
       LOOP AT mt_issues INTO DATA(ls_open) WHERE action IS NOT INITIAL AND status <> c_done.
         lv_signature = |{ lv_signature }{ ls_open-category }:{ ls_open-obj_name };|.
@@ -892,6 +1318,207 @@ CLASS lcl_kit IMPLEMENTATION.
   ENDMETHOD.
 
 
+  METHOD start_dialog.
+    " abapGit developer version first: the kit calls its global classes (the standalone version keeps
+    " them local to its program) - without it no registration, pull or purge
+    IF abapgit_installed( ) = abap_false.
+      MESSAGE |abapGit developer version missing (class ZCL_ABAPGIT_REPO_SRV) - the standalone version | &&
+              |is not enough. In it: "New Online" https://github.com/abapGit/abapGit into a local package | &&
+              |(e.g. $ABAPGIT), pull, then start the kit again.| TYPE 'I' DISPLAY LIKE 'E'.
+      RETURN.
+    ENDIF.
+    " the clear question before anything happens: Basis steps change authorizations of users -
+    " installing: create the role and assign it; uninstalling: delete the kit's role
+    DATA lv_answer TYPE c LENGTH 1.
+    CALL FUNCTION 'POPUP_TO_CONFIRM'
+      EXPORTING
+        titlebar              = COND string( WHEN p_uninst = abap_true THEN `Delete role and authorizations?`
+                                             ELSE `Basis steps (optional)` )
+        text_question         = COND string(
+          WHEN p_uninst = abap_true
+            THEN |Also delete role { p_role } with its authorizations, profile and user assignments? | &&
+                 |Only if the kit created it; launchpad apps and catalogs are removed anyway. | &&
+                 |No = the role stays (e.g. maintained by the role administration). | &&
+                 |Business catalogs stay: after a new installation they work again.|
+          " (the popup shows about 400 characters)
+          ELSE |Also do the Basis steps? Role { p_role } with the launchpad catalog(s) and SU24 | &&
+               |authorizations (open fields *, profile generated), assigned to { p_user } - changes | &&
+               |authorizations, usually done by the role administration.| &&
+               COND string( WHEN p_bcat IS NOT INITIAL
+                 THEN | Business catalog { p_bcat }: gets all apps - LOCAL in client { sy-mandt } | &&
+                      |only, NOT transported (repeat in every client/system).| ) )
+        text_button_1         = 'Yes'
+        text_button_2         = 'No'
+        default_button        = COND char1( WHEN p_basis = abap_true THEN '1' ELSE '2' )
+        display_cancel_button = abap_true
+      IMPORTING
+        answer                = lv_answer
+      EXCEPTIONS
+        OTHERS                = 1.
+    CASE lv_answer.
+      WHEN '1'. p_basis = abap_true.
+      WHEN '2'. p_basis = abap_false.
+      WHEN OTHERS. RETURN.
+    ENDCASE.
+    r = select_repositories( abap_true ).
+  ENDMETHOD.
+
+
+  METHOD select_repositories.
+    " install: required repositories always, optional ones by choice, plus what they depend on;
+    " uninstall: every repository can be chosen. Without dialog S_REPO decides (empty: install =
+    " required ones, uninstall = all)
+    DATA lt_rows TYPE tt_choice.
+    DATA(lr_names) = s_repo[].
+    LOOP AT lr_names ASSIGNING FIELD-SYMBOL(<ls_name>).
+      <ls_name>-low = to_upper( <ls_name>-low ).
+    ENDLOOP.
+    DELETE lr_names WHERE low IS INITIAL.
+    DATA(lv_install) = xsdbool( p_uninst = abap_false ).
+    LOOP AT lcl_descriptor=>gs-repositories INTO DATA(ls_repo).
+      DATA(lv_upper) = to_upper( ls_repo-name ).
+      DATA(lv_required) = xsdbool( lv_install = abap_true AND ls_repo-optional = abap_false ).
+      DATA(lv_named) = xsdbool( lr_names IS NOT INITIAL AND lv_upper IN lr_names ).
+      APPEND VALUE #( sel  = xsdbool( lv_required = abap_true OR lv_named = abap_true
+                                      OR ( lr_names IS INITIAL AND lv_install = abap_false ) )
+                      name = ls_repo-name
+                      kind = COND #( WHEN ls_repo-optional = abap_true THEN 'Optional' ELSE 'Required' )
+                      info = ls_repo-description ) TO lt_rows.
+    ENDLOOP.
+    IF i_dialog = abap_true.
+      IF popup_select( EXPORTING i_title = COND string( WHEN lv_install = abap_true
+                                                        THEN `Install which repositories? (required ones always)`
+                                                        ELSE `Uninstall which repositories? (objects and data)` )
+                       CHANGING  ct_rows = lt_rows ) = abap_false.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    CLEAR mt_repo_sel.
+    LOOP AT lt_rows INTO DATA(ls_row) WHERE sel = abap_true OR kind = 'Required'.
+      CHECK ls_row-sel = abap_true OR lv_install = abap_true.
+      APPEND to_upper( condense( ls_row-name ) ) TO mt_repo_sel.
+    ENDLOOP.
+    IF lv_install = abap_true.
+      DO lines( lcl_descriptor=>gs-repositories ) TIMES.
+        LOOP AT lcl_descriptor=>gs-repositories INTO ls_repo.
+          CHECK line_exists( mt_repo_sel[ table_line = to_upper( ls_repo-name ) ] ).
+          LOOP AT ls_repo-depends_on INTO DATA(lv_depends).
+            IF NOT line_exists( mt_repo_sel[ table_line = to_upper( lv_depends ) ] ).
+              APPEND to_upper( lv_depends ) TO mt_repo_sel.
+            ENDIF.
+          ENDLOOP.
+        ENDLOOP.
+      ENDDO.
+    ENDIF.
+    r = abap_true.
+  ENDMETHOD.
+
+
+  METHOD select_steps.
+    " real run in dialog: the user chooses the steps of the result - SAFE ones preselected,
+    " CRITICAL ones never
+    CONSTANTS lc_later TYPE c LENGTH 30 VALUE '(later rounds)'.
+    DATA lt_rows TYPE tt_choice.
+    LOOP AT mt_issues INTO DATA(ls_issue) WHERE action IS NOT INITIAL AND status = c_open.
+      CHECK NOT line_exists( lt_rows[ name = ls_issue-category ] ).
+      DATA(lv_count) = 0.
+      LOOP AT mt_issues TRANSPORTING NO FIELDS
+           WHERE category = ls_issue-category AND action IS NOT INITIAL AND status = c_open.
+        lv_count += 1.
+      ENDLOOP.
+      APPEND VALUE #( sel  = xsdbool( ls_issue-risk <> 'CRITICAL' )
+                      name = ls_issue-category
+                      kind = ls_issue-risk
+                      info = |{ lv_count } x { ls_issue-action } - { ls_issue-explain }| ) TO lt_rows.
+    ENDLOOP.
+    CHECK lt_rows IS NOT INITIAL.
+    APPEND VALUE #( sel = abap_true name = lc_later kind = 'SAFE'
+                    info = `SAFE steps that appear only after these steps (e.g. pull after registration): ` &&
+                           `execute them as well, so one run installs everything` ) TO lt_rows.
+    IF popup_select( EXPORTING i_title = `Execute which steps? (CRITICAL only if selected)`
+                     CHANGING  ct_rows = lt_rows ) = abap_false.
+      RETURN.
+    ENDIF.
+    CLEAR: mt_skip, mt_listed, mr_go.
+    LOOP AT lt_rows INTO DATA(ls_row).
+      IF ls_row-name = lc_later.
+        mv_later = ls_row-sel.
+        CONTINUE.
+      ENDIF.
+      APPEND condense( ls_row-name ) TO mt_listed.
+      IF ls_row-kind = 'CRITICAL'.
+        IF ls_row-sel = abap_true.
+          APPEND VALUE #( sign = 'I' option = 'EQ' low = ls_row-name ) TO mr_go.
+        ENDIF.
+      ELSEIF ls_row-sel = abap_false.
+        APPEND condense( ls_row-name ) TO mt_skip.
+      ENDIF.
+    ENDLOOP.
+    mv_safe = abap_true.
+    r = abap_true.
+  ENDMETHOD.
+
+
+  METHOD popup_select.
+    " SAP's selection popup with check boxes; r = false: cancelled
+    DATA lv_exit  TYPE c LENGTH 1.
+    DATA lv_title TYPE c LENGTH 80.
+    lv_title = i_title.
+    DATA(lt_fieldcat) = VALUE slis_t_fieldcat_alv(
+      ( fieldname = 'SEL'  tabname = 'CT_ROWS' seltext_s = 'Run' seltext_m = 'Selected' seltext_l = 'Selected'
+        checkbox = abap_true input = abap_true outputlen = 3 inttype = 'C' intlen = 1 )
+      ( fieldname = 'NAME' tabname = 'CT_ROWS' seltext_s = 'Name' seltext_m = 'Name' seltext_l = 'Name'
+        outputlen = 20 inttype = 'C' intlen = 30 )
+      ( fieldname = 'KIND' tabname = 'CT_ROWS' seltext_s = 'Kind' seltext_m = 'Kind' seltext_l = 'Kind'
+        outputlen = 10 inttype = 'C' intlen = 12 )
+      ( fieldname = 'INFO' tabname = 'CT_ROWS' seltext_s = 'Info' seltext_m = 'Description' seltext_l = 'Description'
+        outputlen = 120 inttype = 'C' intlen = 250 ) ).
+    CALL FUNCTION 'REUSE_ALV_POPUP_TO_SELECT'
+      EXPORTING
+        i_title               = lv_title
+        i_selection           = abap_true
+        i_zebra               = abap_true
+        i_checkbox_fieldname  = 'SEL'
+        i_tabname             = 'CT_ROWS'
+        it_fieldcat           = lt_fieldcat
+        i_screen_start_column = 5
+        i_screen_start_line   = 3
+        i_screen_end_column   = 170
+        i_screen_end_line     = 20
+      IMPORTING
+        e_exit                = lv_exit
+      TABLES
+        t_outtab              = ct_rows
+      EXCEPTIONS
+        OTHERS                = 1.
+    r = xsdbool( sy-subrc = 0 AND lv_exit = abap_false ).
+  ENDMETHOD.
+
+
+  METHOD all_selected.
+    r = abap_true.
+    LOOP AT lcl_descriptor=>gs-repositories INTO DATA(ls_repo).
+      IF NOT line_exists( mt_repo_sel[ table_line = to_upper( ls_repo-name ) ] ).
+        r = abap_false.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD may_execute.
+    " explicit go (S_GO, step popup, click on the row) for any category; otherwise SAFE steps only
+    " with P_SAFE / the step popup, without the ones deselected there
+    IF mr_go IS NOT INITIAL AND i_category IN mr_go.
+      r = abap_true.
+      RETURN.
+    ENDIF.
+    CHECK is_critical( i_category ) = abap_false AND mv_safe = abap_true.
+    r = xsdbool( NOT line_exists( mt_skip[ table_line = i_category ] )
+                 AND ( mv_later = abap_true OR line_exists( mt_listed[ table_line = i_category ] ) ) ).
+  ENDMETHOD.
+
+
   METHOD add_summary.
     " last row: what happened in this run - for a human at a glance and for an AI via SQL
     DATA(lv_done)  = 0.
@@ -915,9 +1542,10 @@ CLASS lcl_kit IMPLEMENTATION.
     APPEND VALUE #( prio = 9 status = c_hint kind = 'Summary' category = 'SUMMARY' object = 'DEVC' obj_name = p_all
                     info = |{ COND string( WHEN p_test = abap_true THEN `Test run` ELSE `Run` ) }| &&
                            |{ COND string( WHEN p_uninst = abap_true THEN ` (uninstall)` ) }: | &&
-                           |{ lv_done } done, { lv_open } open, { lv_go } need a go (P_GO), | &&
+                           |{ lv_done } done, { lv_open } open, { lv_go } need an explicit go, | &&
                            |{ lv_error } error(s), { lv_hint } hint(s); request | &&
-                           |{ COND string( WHEN p_trkorr IS INITIAL THEN `-` ELSE CONV string( p_trkorr ) ) }| )
+                           |{ COND string( WHEN p_trkorr IS INITIAL THEN `-` ELSE CONV string( p_trkorr ) ) }; | &&
+                           |repositories { concat_lines_of( table = mt_repo_sel sep = `, ` ) }| )
            TO mt_issues.
   ENDMETHOD.
 
@@ -928,13 +1556,13 @@ CLASS lcl_kit IMPLEMENTATION.
 
     " Prio 1 - packages: structure and attributes (language version) before any object
     IF has_blocking( ) = abap_false.
-      IF p_c8 = abap_true. find_missing_packages( ). ENDIF.
-      IF p_c9 = abap_true. find_package_attributes( ). ENDIF.
-      IF p_c8 = abap_true. find_manual_content( ). ENDIF.
+      find_missing_packages( ).
+      find_package_attributes( ).
+      find_manual_content( ).
       find_record_packages( ).
     ENDIF.
 
-    " Prio 2 - installation: repositories in a fixed order, then activation
+    " Prio 2 - installation: repositories in the order of the descriptor, then activation
     IF has_blocking( ) = abap_false.
       find_foreign_locks( ).
       find_deletion_flag( ).
@@ -944,19 +1572,19 @@ CLASS lcl_kit IMPLEMENTATION.
 
     " Prio 3 - objects: only when packages and installation are in order
     IF has_blocking( ) = abap_false.
-      IF p_c1 = abap_true. find_orphan_tadir( ). ENDIF.
-      IF p_c2 = abap_true. find_drafts_without_tadir( ). ENDIF.
-      IF p_c3 = abap_true. find_no_package( ). ENDIF.
-      IF p_c4 = abap_true. find_language_dash( ). ENDIF.
-      IF p_c5 = abap_true. find_worklist( ). ENDIF.
-      IF p_c6 = abap_true. find_g4ba_without_hash( ). ENDIF.
-      IF p_c7 = abap_true. find_orphan_locks( ). ENDIF.
-      IF p_f1 = abap_true. find_srvb_without_g4ba( ). ENDIF.
-      IF p_f2 = abap_true. find_g4ba_not_published( ). ENDIF.
-      IF p_f3 = abap_true. find_su24_empty( ). ENDIF.
-      IF p_f5 = abap_true. find_content( ). ENDIF.
+      find_orphan_tadir( ).
+      find_drafts_without_tadir( ).
+      find_no_package( ).
+      find_language_dash( ).
+      find_worklist( ).
+      find_g4ba_without_hash( ).
+      find_orphan_locks( ).
+      find_srvb_without_g4ba( ).
+      find_g4ba_not_published( ).
+      find_su24_empty( ).
+      find_content( ).
       IF p_basis = abap_true. find_basis( ). find_bcat( ). ENDIF.
-      IF p_f4 = abap_true. find_app_auth( ). ENDIF.
+      find_app_auth( ).
       IF p_wl = abap_true. find_to_worklist( ). ENDIF.
       find_user_mail( ).
     ELSE.
@@ -967,6 +1595,7 @@ CLASS lcl_kit IMPLEMENTATION.
     SORT mt_issues BY prio kind category object obj_name.
     DELETE ADJACENT DUPLICATES FROM mt_issues COMPARING prio kind category object obj_name.
   ENDMETHOD.
+
 
 
   METHOD fix_all.
@@ -994,7 +1623,7 @@ CLASS lcl_kit IMPLEMENTATION.
 
     " deterministic order: precondition, packages, repositories in catalog order (tools, core,
     " demos, tests), activation - then everything else
-    DATA(lt_order) = VALUE string_table( ( `ROOT_LANG` ) ( `PKG_MISSING` ) ( `PKG_ATTR` ) ( `PKG_RECORD` ) ( `MANUAL_CONTENT` )
+    DATA(lt_order) = VALUE string_table( ( `PKG_MISSING` ) ( `PKG_ATTR` ) ( `PKG_RECORD` ) ( `MANUAL_CONTENT` )
                                          ( `TADIR_DELFLAG` ) ( `TADIR_STALE` ) ( `REPO_MISSING` ) ( `REPO_RELEASE` ) ( `RELEASE_OBJ` )
                                          ( `REPO_PULL` ) ( `INACTIVE` ) ).
     LOOP AT lt_order INTO DATA(lv_category).
@@ -1040,10 +1669,12 @@ CLASS lcl_kit IMPLEMENTATION.
   METHOD resolve_packages.
     DATA lt_packages TYPE STANDARD TABLE OF devclass WITH EMPTY KEY.
 
+    " object set: S_ROOT, empty = the root package
     IF s_root[] IS INITIAL.
-      RETURN.
+      SELECT devclass FROM tdevc WHERE devclass = @p_all INTO TABLE @lt_packages.
+    ELSE.
+      SELECT devclass FROM tdevc WHERE devclass IN @s_root INTO TABLE @lt_packages.
     ENDIF.
-    SELECT devclass FROM tdevc WHERE devclass IN @s_root INTO TABLE @lt_packages.
     DATA(lv_index) = 1.
     WHILE lv_index <= lines( lt_packages ).
       DATA(lv_parent) = lt_packages[ lv_index ].
@@ -1189,24 +1820,28 @@ CLASS lcl_kit IMPLEMENTATION.
   ENDMETHOD.
 
 
-  METHOD go_given.
-    r = xsdbool( p_go = abap_true AND ( s_go[] IS INITIAL OR i_category IN s_go ) ).
-  ENDMETHOD.
-
-
   METHOD explain.
     " one text per category for human and AI alike: what the repair does, how it reaches a
     " transport landscape, its long-term effect and whether it can be undone
     r = SWITCH #( i_category
-      WHEN 'ROOT_LANG'      THEN `Sets the root package to ABAP for Cloud Development via the package API; ` &&
-                                 `recorded in P_TRKORR (R3TR DEVC). Long-term: new subpackages inherit ABAP Cloud. ` &&
-                                 `Reversible in SE21/ADT. SAP refuses it if the package holds Standard ABAP objects.`
-      WHEN 'PKG_MISSING'    THEN `Creates the package via the package API with the attributes by rule; recorded in ` &&
+      WHEN 'NO_DESCRIPTOR'  THEN `Hint only: the installation descriptor (installer/installation-descriptor.json of the entry ` &&
+                                 `repository, branch main) could not be read or is invalid - nothing was checked. ` &&
+                                 `Check the repository URL, the SSL setup (STRUST, as for abapGit) or pass P_DESC.`
+      WHEN 'ROOT_LANG'      THEN `Hint only: the root package must be ABAP for Cloud Development, otherwise new ` &&
+                                 `subpackages inherit Standard ABAP. The package API cannot change the language version ` &&
+                                 `of an existing package (only a direct table change could - not done by the kit): ` &&
+                                 `create the root package again as ABAP for Cloud Development while it is empty.`
+      WHEN 'PKG_MISSING'    THEN `Creates the package via the package API with the language version of the installation ` &&
+                                 `descriptor and component and transport layer of the template; recorded in ` &&
                                  `P_TRKORR. Long-term: the repositories are pulled into it. Reversible: delete the empty package.`
-      WHEN 'PKG_ATTR'       THEN `Sets language version, software component and transport layer via the package API ` &&
+      WHEN 'PKG_ATTR'       THEN `Sets software component, transport layer and change recording via the package API ` &&
                                  `(IF_PACKAGE->SET_ALL_ATTRIBUTES); recorded in P_TRKORR, so the follow-on systems get ` &&
-                                 `the same attributes. Long-term: decides which objects the package may hold and where ` &&
-                                 `changes are transported. Reversible in SE21/ADT; SAP refuses changes that do not fit the content.`
+                                 `the same attributes. Long-term: decides where changes are transported. Reversible in ` &&
+                                 `SE21/ADT; SAP refuses changes that do not fit the content.`
+      WHEN 'PKG_LANG'       THEN `Hint only: the ABAP language version of the package differs from the installation ` &&
+                                 `descriptor. The package API cannot change it (IF_PACKAGE has no setter; only a direct ` &&
+                                 `table change could - not done by the kit). While the package is empty: delete it, the ` &&
+                                 `next run creates it with the right language version.`
       WHEN 'MANUAL_CONTENT' THEN `Moves the object to the package for manual content (TR_TADIR_INTERFACE) and records it ` &&
                                  `in P_TRKORR. Long-term: abapGit no longer tries to delete it on every pull. Reversible: move back.`
       WHEN 'PKG_RECORD'     THEN `Creates a subpackage of a repository that abapGit could not create ("Change recording ` &&
@@ -1248,7 +1883,8 @@ CLASS lcl_kit IMPLEMENTATION.
                                  `Local only; the activation itself is recorded in a request.`
       WHEN 'TO_WORKLIST'    THEN `Puts the object into the inactive worklist (API) so that a mass activation takes it. ` &&
                                  `Local only; the activation itself is recorded in a request.`
-      WHEN 'USER_NO_MAIL'   THEN `Hint only: maintain the mail address in SU01 (the kit changes no user data).`
+      WHEN 'USER_NO_MAIL'   THEN `Hint only (ABAP-PRC specific): maintain the mail address in SU01 (the kit changes ` &&
+                                 `no user data).`
       WHEN 'SU24_EMPTY'     THEN `Hint only: maintain SU24 default values (SU22/SU24 are not part of the repositories).`
       WHEN 'APP_AUTH'       THEN `Read only: lists what the application needs (S_START R3TR G4BA/SAJC <name> - the ` &&
                                  `start check of OData V4 services on S/4 -, SU24 proposals per activity) and checks P_USER with the standard check ` &&
@@ -1266,7 +1902,7 @@ CLASS lcl_kit IMPLEMENTATION.
                                  `ID are derived from catalog, semantic object and action (MD5), so a new installation ` &&
                                  `gets the same IDs and business catalogs keep working. Clear the ` &&
                                  `launchpad caches afterwards (/UI2/INVALIDATE_GLOBAL_CACHES). Reversible: delete the UIAD.`
-      WHEN 'SU24_MISSING'   THEN `Writes the SU24 default values of the application (from the repository file) with ` &&
+      WHEN 'SU24_MISSING'   THEN `Writes the SU24 default values of the application (from its deployment descriptor) with ` &&
                                  `SAP's SU24 API CL_SU2X_API incl. its consistency check, recorded in P_TRKORR. Only when ` &&
                                  `no SU24 values exist yet. Long-term: PFCG proposes these values for every role that ` &&
                                  `contains the application. Reversible: SU24, delete the values.`
@@ -1290,13 +1926,25 @@ CLASS lcl_kit IMPLEMENTATION.
                                  `apps with the same IDs (derived from catalog, semantic object and action), so the ` &&
                                  `references work again without changes. Apps created by an older kit had random IDs: ` &&
                                  `their references stay broken (see LP_BROKEN_REF).`
-      WHEN 'CONTENT'        THEN `Hint only: which app descriptors of the repositories (classes implementing ` &&
-                                 `P_DINTF) define launchpad and SU24 content - read them in ADT to see what is created.`
-      WHEN 'CONTENT_ERROR'  THEN `Hint only: an app descriptor could not be called (or P_CONT not parsed).`
-      WHEN 'UNINST_LP'      THEN `CRITICAL (uninstall): deletes the launchpad apps and catalogs that the app descriptor ` &&
-                                 `of the repository defines (SAP launchpad API, recorded in P_TRKORR) and - with P_BASIS ` &&
+      WHEN 'CONTENT'        THEN `Hint only: which service bindings and job catalogs have a deployment descriptor (BAdI ` &&
+                                 `per kind in deploymentDescriptors: fioriApp = service bindings, applicationJob = job catalogs; ` &&
+                                 `one implementation per object, filter = object name) - ` &&
+                                 `read the implementing classes in ADT to see what is created. Catalog titles come ` &&
+                                 `from the installation descriptor.`
+      WHEN 'CONTENT_ERROR'  THEN `Hint only: a deployment descriptor could not be called, e.g. two BAdI implementations for ` &&
+                                 `the same object (exactly one is allowed) or an app in a catalog that the installation ` &&
+                                 `descriptor does not name. Its content is not created.`
+      WHEN 'DEPLOY_KIND'    THEN `Hint only: the installation descriptor names a kind of deployment descriptor that this ` &&
+                                 `version of the kit does not know - its objects are not checked. Use a newer kit.`
+      WHEN 'BADI_MISSING'   THEN `Hint only: the BAdI of the deployment descriptors (deploymentDescriptors) ` &&
+                                 `does not exist in this system yet or its interface has no method GET_DESCRIPTOR - ` &&
+                                 `launchpad and SU24 content is not checked. It comes with the repository that defines ` &&
+                                 `it (pull it, then run again).`
+      WHEN 'UNINST_LP'      THEN `CRITICAL (uninstall): deletes the launchpad apps that the deployment descriptors of the ` &&
+                                 `repository define and the catalogs only they use (SAP launchpad API, recorded in ` &&
+                                 `P_TRKORR) and - with P_BASIS ` &&
                                  `- the role P_ROLE if the kit created it (comment line), incl. user assignments and ` &&
-                                 `profile (PFCG). Runs before the purge because the app descriptor goes with it. SU24 ` &&
+                                 `profile (PFCG). Runs before the purge because the deployment descriptors go with it. SU24 ` &&
                                  `values stay (harmless, used again after a new installation). Reversible: new installation.`
       WHEN 'BASIS_FOREIGN'  THEN `Hint only: a role with the name P_ROLE exists that the kit did not create (no comment ` &&
                                  `line of the kit). The kit neither changes, assigns nor deletes it - the role ` &&
@@ -1519,7 +2167,7 @@ CLASS lcl_kit IMPLEMENTATION.
         WHERE pgmid = 'R3TR' AND object = @ls_app-object AND obj_name = @ls_app-obj_name
         INTO @DATA(ls_hash).
       CHECK sy-subrc = 0.
-      " defined in an app descriptor: SU24_MISSING repairs it
+      " defined in a deployment descriptor: SU24_MISSING repairs it
       CHECK NOT line_exists( ls_content-su24[ object = CONV string( ls_app-object )
                                               name   = CONV string( ls_app-obj_name ) ] ).
       SELECT SINGLE @abap_true FROM usobx_c
@@ -1652,27 +2300,146 @@ CLASS lcl_kit IMPLEMENTATION.
   ENDMETHOD.
 
 
+  METHOD read_descriptors.
+    " deployment descriptors of the whole installation, read once per run - an uninstall reads them
+    " all before anything is deleted. Per entry of deploymentDescriptors (installation descriptor)
+    " of a kind the kit knows (fioriApp: service bindings; applicationJob: job catalogs): every
+    " object of that type below the root package, GET BADI (name and filter from the descriptor)
+    " with filter = object name, dynamically (the kit has no dependency on the BAdI). Result type by
+    " RTTI from the method GET_DESCRIPTOR of the BAdI interface; its fields are read per kind
+    FIELD-SYMBOLS <ls_part> TYPE any.
+    DATA lo_badi   TYPE REF TO cl_badi_base.
+    DATA lr_result TYPE REF TO data.
+    DATA lo_descr  TYPE REF TO cl_abap_typedescr.
+    DATA lo_intf   TYPE REF TO cl_abap_intfdescr.
+    DATA lo_type   TYPE REF TO cl_abap_datadescr.
+    DATA lr_tree   TYPE RANGE OF devclass.
+    DATA ls_result TYPE ty_c_descriptor.
+
+    CHECK mv_desc_read = abap_false.
+    mv_desc_read = abap_true.
+    CHECK lcl_descriptor=>gs-deployment_descriptors IS NOT INITIAL.
+    lr_tree = VALUE #( FOR lv_pack IN root_tree( ) WHERE ( table_line IS NOT INITIAL )
+                       ( sign = 'I' option = 'EQ' low = lv_pack ) ).
+    CHECK lr_tree IS NOT INITIAL.
+
+    LOOP AT lcl_descriptor=>gs-deployment_descriptors INTO DATA(ls_deployment).
+      DATA(lv_kind) = to_lower( ls_deployment-kind ).
+      DATA(lv_object_type) = SWITCH trobjtype( lv_kind WHEN `fioriapp`       THEN 'SRVB'
+                                                       WHEN `applicationjob` THEN 'SAJC' ).
+      IF lv_object_type IS INITIAL OR ls_deployment-badi IS INITIAL OR ls_deployment-filter IS INITIAL.
+        APPEND VALUE #( object = 'ENHS' obj_name = CONV #( ls_deployment-badi )
+                        text   = |Deployment descriptor kind '{ ls_deployment-kind }' (BAdI { ls_deployment-badi }, | &&
+                                 |filter { ls_deployment-filter }) not supported by this kit version - not checked| )
+               TO mt_kind_unknown.
+        CONTINUE.
+      ENDIF.
+      DATA(lv_badi) = CONV badi_name( ls_deployment-badi ).
+      SELECT object, obj_name, devclass FROM tadir
+        WHERE pgmid = 'R3TR' AND object = @lv_object_type AND devclass IN @lr_tree AND delflag = @space
+        ORDER BY obj_name
+        INTO TABLE @DATA(lt_objects).
+      CHECK lt_objects IS NOT INITIAL.
+
+      " the BAdI and its interface (enhancement framework table): without them no GET BADI - no dump
+      CLEAR: lo_descr, lo_type.
+      SELECT SINGLE interface_name FROM badi_main WHERE badi_name = @lv_badi INTO @DATA(lv_intf).
+      IF sy-subrc <> 0 OR lv_intf IS INITIAL.
+        APPEND VALUE #( object = 'ENHS' obj_name = CONV #( lv_badi )
+                        text   = |BAdI { lv_badi } (deployment descriptor { ls_deployment-kind }) does not | &&
+                                 |exist: content of { lines( lt_objects ) } object(s) not checked| ) TO mt_badi_missing.
+        CONTINUE.
+      ENDIF.
+      cl_abap_typedescr=>describe_by_name( EXPORTING  p_name      = lv_intf
+                                           RECEIVING  p_descr_ref = lo_descr
+                                           EXCEPTIONS OTHERS      = 1 ).
+      IF sy-subrc = 0 AND lo_descr IS INSTANCE OF cl_abap_intfdescr.
+        lo_intf ?= lo_descr.
+        lo_intf->get_method_parameter_type(
+          EXPORTING  p_method_name    = 'GET_DESCRIPTOR'
+                     p_parameter_name = 'RESULT'
+          RECEIVING  p_descr_ref      = lo_type
+          EXCEPTIONS OTHERS           = 1 ).
+      ENDIF.
+      IF lo_type IS NOT BOUND.
+        APPEND VALUE #( object = 'ENHS' obj_name = CONV #( lv_badi )
+                        text   = |BAdI { lv_badi }: interface { lv_intf } has no method GET_DESCRIPTOR with | &&
+                                 |RETURNING RESULT| ) TO mt_badi_missing.
+        CONTINUE.
+      ENDIF.
+
+      LOOP AT lt_objects INTO DATA(ls_object).
+        DATA(lv_filter) = CONV string( ls_object-obj_name ).
+        DATA(lt_filter) = VALUE badi_filter_bindings( ( name = CONV #( ls_deployment-filter ) value = REF #( lv_filter ) ) ).
+        CREATE DATA lr_result TYPE HANDLE lo_type.
+        ASSIGN lr_result->* TO FIELD-SYMBOL(<ls_result>).
+        DATA(lt_parameters) = VALUE abap_parmbind_tab( ( name  = 'RESULT'
+                                                         kind  = cl_abap_objectdescr=>receiving
+                                                         value = lr_result ) ).
+        TRY.
+            CLEAR lo_badi.
+            GET BADI lo_badi TYPE (lv_badi) FILTER-TABLE lt_filter.
+            CALL BADI lo_badi->('GET_DESCRIPTOR') PARAMETER-TABLE lt_parameters.
+            " fields per kind, explicitly: fioriApp LAUNCHPAD_APP and SU24, applicationJob SU24
+            CLEAR ls_result.
+            IF lv_kind = `fioriapp`.
+              ASSIGN COMPONENT 'LAUNCHPAD_APP' OF STRUCTURE <ls_result> TO <ls_part>.
+              IF sy-subrc = 0.
+                MOVE-CORRESPONDING <ls_part> TO ls_result-launchpad_app EXPANDING NESTED TABLES.
+              ENDIF.
+            ENDIF.
+            ASSIGN COMPONENT 'SU24' OF STRUCTURE <ls_result> TO <ls_part>.
+            IF sy-subrc = 0.
+              MOVE-CORRESPONDING <ls_part> TO ls_result-su24 EXPANDING NESTED TABLES.
+            ENDIF.
+            APPEND VALUE #( object     = ls_object-object
+                            obj_name   = ls_object-obj_name
+                            devclass   = ls_object-devclass
+                            descriptor = ls_result ) TO mt_descriptors.
+          CATCH cx_badi_not_implemented.
+            " no deployment descriptor for this object: normal (e.g. a binding without app)
+            CONTINUE.
+          CATCH cx_badi_multiply_implemented.
+            APPEND VALUE #( object = ls_object-object obj_name = ls_object-obj_name
+                            text   = |{ ls_object-object } { ls_object-obj_name }: several implementations of BAdI | &&
+                                     |{ lv_badi } with this filter - exactly one is allowed, none is used| )
+                   TO mt_content_errors.
+          CATCH cx_root INTO DATA(lx_call).
+            APPEND VALUE #( object = ls_object-object obj_name = ls_object-obj_name
+                            text   = |{ ls_object-object } { ls_object-obj_name }: deployment descriptor not callable | &&
+                                     |({ exception_text( lx_call ) })| ) TO mt_content_errors.
+        ENDTRY.
+      ENDLOOP.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD add_content_findings.
+    " errors of the deployment descriptors: once per run
+    LOOP AT mt_badi_missing INTO DATA(ls_missing).
+      CHECK NOT line_exists( mt_issues[ category = 'BADI_MISSING' obj_name = ls_missing-obj_name ] ).
+      add( i_kind = i_kind i_category = 'BADI_MISSING' i_object = ls_missing-object i_name = ls_missing-obj_name
+           i_info = ls_missing-text ).
+    ENDLOOP.
+    LOOP AT mt_kind_unknown INTO DATA(ls_unknown).
+      CHECK NOT line_exists( mt_issues[ category = 'DEPLOY_KIND' obj_name = ls_unknown-obj_name ] ).
+      add( i_kind = i_kind i_category = 'DEPLOY_KIND' i_object = ls_unknown-object i_name = ls_unknown-obj_name
+           i_info = ls_unknown-text ).
+    ENDLOOP.
+    LOOP AT mt_content_errors INTO DATA(ls_error).
+      add( i_kind = i_kind i_category = 'CONTENT_ERROR' i_object = ls_error-object i_name = ls_error-obj_name
+           i_info = ls_error-text ).
+    ENDLOOP.
+  ENDMETHOD.
+
+
   METHOD content.
-    " definitions delivered with the repositories: every class below the root package that
-    " implements P_DINTF (called dynamically, components taken by name), or P_CONT
-    " as JSON instead (SUBMIT only: tests, projects without such a class). Read once per run
+    " content of the whole installation, read once per run
     IF mv_content_read = abap_true.
       rs = ms_content.
       RETURN.
     ENDIF.
     mv_content_read = abap_true.
-    IF p_cont IS NOT INITIAL.
-      TRY.
-          /ui2/cl_json=>deserialize( EXPORTING json        = p_cont
-                                               pretty_name = /ui2/cl_json=>pretty_mode-camel_case
-                                     CHANGING  data        = ms_content ).
-          mv_content_sources = `P_CONT`.
-        CATCH cx_root INTO DATA(lx_json).
-          mv_content_error = |P_CONT: { lx_json->get_text( ) }|.
-      ENDTRY.
-      rs = ms_content.
-      RETURN.
-    ENDIF.
     content_of( EXPORTING i_root    = p_all
                 IMPORTING es_content = ms_content
                           e_sources  = mv_content_sources
@@ -1682,46 +2449,46 @@ CLASS lcl_kit IMPLEMENTATION.
 
 
   METHOD content_of.
-    " app descriptors in the package tree I_ROOT (whole installation or one repository):
-    " classes implementing P_DINTF with the instance method GET_CONTENT
+    " content in the package tree I_ROOT (whole installation or one repository): apps and SU24
+    " values of the deployment descriptors there; technical catalogs of the installation descriptor that these
+    " apps use - for a part of the installation only catalogs no app outside the part uses (an
+    " uninstall of the demos must not delete the catalog of the core)
     CLEAR: es_content, e_sources, e_error.
-    DATA ls_part TYPE ty_content.
     DATA lr_tree TYPE RANGE OF devclass.
+    read_descriptors( ).
     lr_tree = VALUE #( FOR lv_pack IN subtree( i_root ) WHERE ( table_line IS NOT INITIAL )
                        ( sign = 'I' option = 'EQ' low = lv_pack ) ).
-    CHECK lr_tree IS NOT INITIAL AND p_dintf IS NOT INITIAL.
-    DATA(lv_intf) = to_upper( p_dintf ).
-    SELECT DISTINCT clsname FROM seometarel
-      WHERE refclsname = @lv_intf AND reltype = '1' AND version = '1'
-      INTO TABLE @DATA(lt_classes).
-    LOOP AT lt_classes INTO DATA(ls_class).
-      SELECT SINGLE devclass FROM tadir
-        WHERE pgmid = 'R3TR' AND object = 'CLAS' AND obj_name = @ls_class-clsname AND devclass IN @lr_tree
-        INTO @DATA(lv_devclass).
-      CHECK sy-subrc = 0.
-      TRY.
-          DATA(lo_intf) = CAST cl_abap_intfdescr( cl_abap_typedescr=>describe_by_name( lv_intf ) ).
-          DATA(lo_type) = lo_intf->get_method_parameter_type( p_method_name    = 'GET_CONTENT'
-                                                              p_parameter_name = 'RESULT' ).
-          DATA lr_result TYPE REF TO data.
-          CREATE DATA lr_result TYPE HANDLE lo_type.
-          ASSIGN lr_result->* TO FIELD-SYMBOL(<ls_result>).
-          DATA lo_descriptor TYPE REF TO object.
-          CREATE OBJECT lo_descriptor TYPE (ls_class-clsname).
-          DATA(lv_method) = |{ lv_intf }~GET_CONTENT|.
-          CALL METHOD lo_descriptor->(lv_method) RECEIVING result = <ls_result>.
-          CLEAR ls_part.
-          MOVE-CORRESPONDING <ls_result> TO ls_part EXPANDING NESTED TABLES.
-          APPEND LINES OF ls_part-catalogs TO es_content-catalogs.
-          APPEND LINES OF ls_part-apps     TO es_content-apps.
-          APPEND LINES OF ls_part-su24     TO es_content-su24.
-          e_sources = |{ e_sources }{ COND string( WHEN e_sources IS NOT INITIAL THEN `, ` ) }{ ls_class-clsname }|.
-        CATCH cx_root INTO DATA(lx_class).
-          e_error = |{ e_error }{ ls_class-clsname }: { lx_class->get_text( ) } |.
-      ENDTRY.
-      CLEAR lv_devclass.
+    CHECK lr_tree IS NOT INITIAL.
+    LOOP AT mt_descriptors INTO DATA(ls_object) WHERE devclass IN lr_tree.
+      IF ls_object-descriptor-launchpad_app-semantic_object IS NOT INITIAL OR ls_object-descriptor-launchpad_app-catalog IS NOT INITIAL.
+        APPEND ls_object-descriptor-launchpad_app TO es_content-apps.
+      ENDIF.
+      IF ls_object-descriptor-su24-object IS NOT INITIAL.
+        APPEND ls_object-descriptor-su24 TO es_content-su24.
+      ENDIF.
+      e_sources = |{ e_sources }{ COND string( WHEN e_sources IS NOT INITIAL THEN `, ` ) }| &&
+                  |{ ls_object-object } { ls_object-obj_name }|.
+    ENDLOOP.
+    LOOP AT es_content-apps INTO DATA(ls_app) WHERE catalog IS NOT INITIAL.
+      CHECK NOT line_exists( es_content-catalogs[ id = ls_app-catalog ] ).
+      READ TABLE lcl_descriptor=>gs-launchpad-catalogs INTO DATA(ls_catalog) WITH KEY id = ls_app-catalog.
+      IF sy-subrc <> 0.
+        e_error = |{ e_error }Catalog { ls_app-catalog } of app { ls_app-ui5_app_id } is not in the installation | &&
+                  |descriptor (launchpad.catalogs) - not created. |.
+        CONTINUE.
+      ENDIF.
+      DATA(lv_shared) = abap_false.
+      LOOP AT mt_descriptors INTO DATA(ls_other) WHERE devclass NOT IN lr_tree.
+        IF ls_other-descriptor-launchpad_app-catalog = ls_app-catalog.
+          lv_shared = abap_true.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+      CHECK lv_shared = abap_false.
+      APPEND CORRESPONDING #( ls_catalog ) TO es_content-catalogs.
     ENDLOOP.
   ENDMETHOD.
+
 
 
   METHOD role_by_kit.
@@ -1763,7 +2530,7 @@ CLASS lcl_kit IMPLEMENTATION.
 
 
   METHOD delete_lp.
-    " before the purge of the repository (its app descriptor goes with it): apps, the kit's role,
+    " before the purge of the repository (its deployment descriptor goes with it): apps, the kit's role,
     " catalogs - SAP's launchpad and PFCG APIs, recorded in P_TRKORR / P_RLTRK
     DATA(lv_package) = CONV devclass( i_name ).
     DATA(lv_before) = lp_leftovers( lv_package ).
@@ -1834,8 +2601,9 @@ CLASS lcl_kit IMPLEMENTATION.
 
 
   METHOD find_content.
-    " what the app descriptors define but the system lacks; created with SAP's APIs (SAFE)
+    " what the deployment descriptors define but the system lacks; created with SAP's APIs (SAFE)
     DATA(ls_content) = content( ).
+    add_content_findings( c_install ).
     IF mv_content_error IS NOT INITIAL.
       add( i_kind = c_install i_category = 'CONTENT_ERROR' i_object = 'DEVC' i_name = CONV #( p_all )
            i_info = mv_content_error ).
@@ -1843,7 +2611,8 @@ CLASS lcl_kit IMPLEMENTATION.
     IF mv_content_sources IS NOT INITIAL.
       add( i_kind = c_install i_category = 'CONTENT' i_object = 'DEVC' i_name = CONV #( p_all )
            i_info = |{ lines( ls_content-catalogs ) } catalog(s), { lines( ls_content-apps ) } app(s), | &&
-                    |{ lines( ls_content-su24 ) } SU24 definition(s) from { mv_content_sources }| ).
+                    |{ lines( ls_content-su24 ) } SU24 definition(s) from the deployment descriptors (BAdI | &&
+                    |deploymentDescriptors) of { mv_content_sources }| ).
     ENDIF.
     LOOP AT ls_content-catalogs INTO DATA(ls_catalog).
       SELECT SINGLE id FROM sui_tm_mm_cat WHERE id = @ls_catalog-id INTO @DATA(lv_catalog).
@@ -1893,7 +2662,7 @@ CLASS lcl_kit IMPLEMENTATION.
         add( i_kind = c_install i_category = 'SU24_MISSING' i_object = CONV #( ls_su24-object )
              i_name = CONV #( ls_su24-name )
              i_info = |No SU24 default values (hash { ls_hash-name }); { lines( ls_su24-authorizations ) } | &&
-                      |authorization object(s) defined in the app descriptor|
+                      |authorization object(s) defined in the deployment descriptor|
              i_action = 'Create SU24 values (SU24 API)' ).
       ENDIF.
       CLEAR lv_exists.
@@ -1981,7 +2750,7 @@ CLASS lcl_kit IMPLEMENTATION.
     DATA(ls_content) = content( ).
     READ TABLE ls_content-catalogs INTO DATA(ls_catalog) WITH KEY id = CONV string( i_name ).
     IF sy-subrc <> 0.
-      r = `ERROR: not in an app descriptor`.
+      r = `ERROR: not in a deployment descriptor`.
       RETURN.
     ENDIF.
     IF p_mannac IS INITIAL.
@@ -2027,7 +2796,7 @@ CLASS lcl_kit IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     IF ls_app IS INITIAL.
-      r = `ERROR: not in an app descriptor`.
+      r = `ERROR: not in a deployment descriptor`.
       RETURN.
     ENDIF.
     IF p_mannac IS INITIAL.
@@ -2497,7 +3266,7 @@ CLASS lcl_kit IMPLEMENTATION.
     READ TABLE ls_content-su24 INTO DATA(ls_su24)
          WITH KEY object = CONV string( i_object ) name = CONV string( i_name ).
     IF sy-subrc <> 0.
-      r = `ERROR: not in an app descriptor`.
+      r = `ERROR: not in a deployment descriptor`.
       RETURN.
     ENDIF.
     SELECT SINGLE * FROM usobhash
@@ -2596,8 +3365,8 @@ CLASS lcl_kit IMPLEMENTATION.
            i_info = |Root package { p_all } does not exist: create it (ABAP for Cloud Development), then run the report again| ).
     ELSEIF lv_kind <> '5'.
       add( i_prio = 0 i_kind = c_struct i_category = 'ROOT_LANG' i_object = 'DEVC' i_name = CONV #( p_all )
-           i_info = |Root package { p_all } is not ABAP for Cloud Development ('{ lv_kind }'): new subpackages inherit it|
-           i_action = 'Set ABAP Cloud (TDEVC)' ).
+           i_info = |Root package { p_all } is not ABAP for Cloud Development ('{ lv_kind }'): new subpackages | &&
+                    |inherit it - create it again as ABAP for Cloud Development while it is empty| ).
     ENDIF.
     IF repo_selected( ) = abap_true AND abapgit_installed( ) = abap_false.
       add( i_prio = 0 i_kind = c_install i_category = 'ABAPGIT_ABSENT' i_object = 'CLAS'
@@ -2712,16 +3481,13 @@ CLASS lcl_kit IMPLEMENTATION.
 
 
   METHOD expected_packages.
-    " package structure below the root from S_STRUC ("package|parent|description", parent
-    " ROOT = P_ALL); translations of the descriptions come with the repositories or the
-    " translation tool - the kit writes no texts directly
-    LOOP AT s_struc INTO DATA(ls_line) WHERE low IS NOT INITIAL.
-      SPLIT ls_line-low AT '|' INTO DATA(lv_package) DATA(lv_parent) DATA(lv_text).
-      CHECK lv_package IS NOT INITIAL AND lv_parent IS NOT INITIAL.
-      lv_parent = to_upper( condense( lv_parent ) ).
-      APPEND VALUE #( devclass = to_upper( condense( lv_package ) )
-                      parentcl = COND #( WHEN lv_parent = `ROOT` THEN p_all ELSE CONV devclass( lv_parent ) )
-                      text_en  = condense( lv_text ) ) TO rt.
+    " package structure below the root from the installation descriptor (parent ROOT = P_ALL);
+    " translations of the descriptions come with the repositories or the translation tool - the
+    " kit writes no texts directly
+    LOOP AT lcl_descriptor=>gs-packages INTO DATA(ls_package) WHERE name IS NOT INITIAL AND parent IS NOT INITIAL.
+      APPEND VALUE #( devclass = ls_package-name
+                      parentcl = COND #( WHEN ls_package-parent = `ROOT` THEN p_all ELSE CONV devclass( ls_package-parent ) )
+                      text_en  = condense( ls_package-description ) ) TO rt.
     ENDLOOP.
   ENDMETHOD.
 
@@ -2731,16 +3497,23 @@ CLASS lcl_kit IMPLEMENTATION.
   ENDMETHOD.
 
 
-  METHOD is_nac.
-    " the nearest package name with suffix _NAC or _AC decides (the package itself, else its
-    " parent, ...); without such a suffix up to the root: ABAP for Cloud Development like the root
+  METHOD language_of.
+    " explicit in the installation descriptor: the package itself or the nearest parent listed there
+    " (templates and packages for manual content by their kind); the root and everything without
+    " such a parent: ABAP for Cloud Development
     DATA lv_parent TYPE devclass.
+    r = '5'.
     DATA(lv_pack) = i_devclass.
     DO 30 TIMES.
-      IF CONV string( lv_pack ) CP '*_NAC'.
-        r = abap_true.
+      IF lv_pack = p_tplnac OR lv_pack = p_mannac.
+        r = space.
         RETURN.
-      ELSEIF CONV string( lv_pack ) CP '*_AC'.
+      ELSEIF lv_pack = p_tplac OR lv_pack = p_man OR lv_pack = p_all.
+        RETURN.
+      ENDIF.
+      READ TABLE lcl_descriptor=>gs-packages INTO DATA(ls_package) WITH KEY name = CONV string( lv_pack ).
+      IF sy-subrc = 0.
+        r = lcl_descriptor=>package_kind( ls_package-language_version ).
         RETURN.
       ENDIF.
       CLEAR lv_parent.
@@ -2753,6 +3526,11 @@ CLASS lcl_kit IMPLEMENTATION.
   ENDMETHOD.
 
 
+  METHOD is_standard.
+    r = xsdbool( language_of( i_devclass ) = space ).
+  ENDMETHOD.
+
+
   METHOD tree_recording.
     " as the root package: a local root (no recording, e.g. 2025) cannot be switched to recording
     " ("No change recording for local packages"), so the whole tree follows the root
@@ -2761,10 +3539,10 @@ CLASS lcl_kit IMPLEMENTATION.
 
 
   METHOD target_attributes.
-    " language version by rule: _NAC tree = Standard ABAP, all others = ABAP for Cloud Development;
-    " software component and transport layer from the template of the same kind (they differ per system)
+    " language version from the installation descriptor; software component and transport layer from
+    " the template of the same language version (they differ per system)
     CLEAR: e_source, es_attr.
-    DATA(lv_nac) = is_nac( i_devclass ).
+    DATA(lv_nac) = is_standard( i_devclass ).
     DATA(lv_template) = COND devclass( WHEN lv_nac = abap_true THEN p_tplnac ELSE p_tplac ).
     IF lv_template IS NOT INITIAL AND lv_template <> i_devclass AND package_exists( lv_template ) = abap_true.
       SELECT SINGLE dlvunit, pdevclass FROM tdevc WHERE devclass = @lv_template
@@ -2810,8 +3588,8 @@ CLASS lcl_kit IMPLEMENTATION.
       CHECK package_exists( ls_exp-devclass ) = abap_false.
       add( i_prio = 1 i_kind = c_struct i_category = 'PKG_MISSING' i_object = 'DEVC'
            i_name = CONV #( ls_exp-devclass ) i_devclass = ls_exp-parentcl
-           i_info = |Package of the standard structure missing below { ls_exp-parentcl }: create it before pulling the repositories|
-           i_action = |Create ({ COND string( WHEN is_nac( ls_exp-devclass ) = abap_true
+           i_info = |Package of the descriptor structure missing below { ls_exp-parentcl }: create it before pulling the repositories|
+           i_action = |Create ({ COND string( WHEN is_standard( ls_exp-devclass ) = abap_true
                                               THEN `Standard ABAP` ELSE `ABAP Cloud` ) })| ).
     ENDLOOP.
   ENDMETHOD.
@@ -2824,7 +3602,7 @@ CLASS lcl_kit IMPLEMENTATION.
     ENDIF.
     IF p_tplnac IS NOT INITIAL AND package_exists( p_tplnac ) = abap_false.
       add( i_prio = 1 i_kind = c_struct i_category = 'PKG_ATTR' i_object = 'DEVC' i_name = CONV #( p_tplnac )
-           i_info = |Template { p_tplnac } missing: component and transport layer of _NAC packages are not checked| ).
+           i_info = |Template { p_tplnac } missing: component and transport layer of Standard ABAP packages are not checked| ).
     ENDIF.
 
     " only packages in the tree below the root: leftovers elsewhere (e.g. Z_TO_BE_DELETED) are not touched
@@ -2844,10 +3622,16 @@ CLASS lcl_kit IMPLEMENTATION.
       SELECT SINGLE dlvunit, package_kind, pdevclass, korrflag FROM tdevc WHERE devclass = @lv_pack INTO @DATA(ls_old).
       CHECK sy-subrc = 0.       " no TDEVC: ORPHAN_TADIR
       target_attributes( EXPORTING i_devclass = lv_pack IMPORTING e_source = DATA(lv_source) es_attr = DATA(ls_new) ).
-      DATA(lv_diff) = ``.
+      " language version: the package API cannot change it - hint only
       IF ls_old-package_kind <> ls_new-package_kind.
-        lv_diff = |language version '{ ls_old-package_kind }' -> '{ ls_new-package_kind }'|.
+        add( i_prio = 1 i_kind = c_struct i_category = 'PKG_LANG' i_object = 'DEVC' i_name = ls_tadir-obj_name
+             i_devclass = ls_tadir-devclass
+             i_info = |Language version '{ ls_old-package_kind }', the installation descriptor expects | &&
+                      |'{ ls_new-package_kind }' ({ COND string( WHEN ls_new-package_kind = space THEN `Standard ABAP`
+                                                                ELSE `ABAP for Cloud Development` ) }): | &&
+                      |delete the package while it is empty, the next run creates it again| ).
       ENDIF.
+      DATA(lv_diff) = ``.
       IF ls_old-dlvunit <> ls_new-dlvunit.
         lv_diff = |{ lv_diff }{ COND string( WHEN lv_diff IS NOT INITIAL THEN `, ` ) }component { ls_old-dlvunit } -> { ls_new-dlvunit }|.
       ENDIF.
@@ -2864,8 +3648,8 @@ CLASS lcl_kit IMPLEMENTATION.
       CHECK lv_diff IS NOT INITIAL.
       add( i_prio = 1 i_kind = c_struct i_category = 'PKG_ATTR' i_object = 'DEVC' i_name = ls_tadir-obj_name
            i_devclass = ls_tadir-devclass
-           i_info = |{ COND string( WHEN ls_new-package_kind = space THEN `_NAC package: Standard ABAP`
-                                    ELSE `ABAP for Cloud Development` ) } ({ lv_source }): { lv_diff }|
+           i_info = |{ COND string( WHEN ls_new-package_kind = space THEN `Standard ABAP`
+                                    ELSE `ABAP for Cloud Development` ) } package ({ lv_source }): { lv_diff }|
            i_action = 'Set attributes (package API)' ).
     ENDLOOP.
   ENDMETHOD.
@@ -2899,7 +3683,7 @@ CLASS lcl_kit IMPLEMENTATION.
     ENDIF.
 
     IF i_test = abap_true.
-      r = |Create below { ls_exp-parentcl } as { COND string( WHEN is_nac( lv_pack ) = abap_true
+      r = |Create below { ls_exp-parentcl } as { COND string( WHEN is_standard( lv_pack ) = abap_true
                                                                THEN `Standard ABAP` ELSE `ABAP Cloud` ) }|
        && COND string( WHEN p_trkorr IS NOT INITIAL THEN |, request { p_trkorr }| ).
       RETURN.
@@ -3043,7 +3827,7 @@ CLASS lcl_kit IMPLEMENTATION.
     DATA(lv_pack) = CONV devclass( i_name ).
     target_attributes( EXPORTING i_devclass = lv_pack IMPORTING e_source = DATA(lv_source) es_attr = DATA(ls_new) ).
     IF i_test = abap_true.
-      r = |Package API: language version '{ ls_new-package_kind }', component { ls_new-dlvunit }, | &&
+      r = |Package API: component { ls_new-dlvunit }, | &&
           |transport layer '{ ls_new-pdevclass }' ({ lv_source })| &&
           COND string( WHEN p_trkorr IS NOT INITIAL THEN |, recorded in { p_trkorr }| ).
       RETURN.
@@ -3052,24 +3836,11 @@ CLASS lcl_kit IMPLEMENTATION.
   ENDMETHOD.
 
 
-  METHOD set_root_cloud.
-    IF i_test = abap_true.
-      r = |Package API: language version '5' (ABAP for Cloud Development)| &&
-          COND string( WHEN p_trkorr IS NOT INITIAL THEN |, recorded in { p_trkorr }| ).
-      RETURN.
-    ENDIF.
-    DATA ls_attr TYPE ty_pkg.
-    SELECT SINGLE dlvunit, pdevclass FROM tdevc WHERE devclass = @p_all INTO CORRESPONDING FIELDS OF @ls_attr.
-    ls_attr-package_kind = '5'.
-    r = save_package_attributes( i_devclass = p_all is_attr = ls_attr ).
-  ENDMETHOD.
-
-
   METHOD save_package_attributes.
-    " official package API (like SE21/ADT): language version, software component and transport
-    " layer; SAVE with P_TRKORR records R3TR DEVC, so a transport landscape gets the same
-    " attributes. SAP refuses a change that does not fit the content (e.g. Standard ABAP objects
-    " in a package that should become ABAP Cloud) - then the error is reported, nothing forced
+    " official package API (like SE21/ADT): software component, transport layer and change
+    " recording (the language version of an existing package cannot be changed by API: PKG_LANG);
+    " SAVE with P_TRKORR records R3TR DEVC, so a transport landscape gets the same attributes. SAP
+    " refuses a change that does not fit the content - then the error is reported, nothing forced
     DATA lo_package TYPE REF TO if_package.
     cl_package_factory=>load_package( EXPORTING  i_package_name = i_devclass
                                                  i_force_reload = abap_true
@@ -3087,12 +3858,11 @@ CLASS lcl_kit IMPLEMENTATION.
     ENDIF.
     DATA(lv_root_korr) = tree_recording( ).
     DATA(ls_data) = VALUE scompkdtln( devclass  = i_devclass
-                                      packkind  = is_attr-package_kind
                                       dlvunit   = is_attr-dlvunit
                                       pdevclass = is_attr-pdevclass
                                       " change recording as in the root (see FIND_PACKAGE_ATTRIBUTES)
                                       korrflag  = lv_root_korr ).
-    DATA(ls_sign) = VALUE scompksign( packkind = abap_true dlvunit = abap_true pdevclass = abap_true
+    DATA(ls_sign) = VALUE scompksign( dlvunit = abap_true pdevclass = abap_true
                                       korrflag = lv_root_korr ).   " only switched on (see above)
     lo_package->set_all_attributes( EXPORTING  i_package_data = ls_data i_data_sign = ls_sign
                                     EXCEPTIONS OTHERS         = 1 ).
@@ -3121,7 +3891,7 @@ CLASS lcl_kit IMPLEMENTATION.
         AND devclass IN @lr_tree AND delflag = @space
       INTO TABLE @DATA(lt_objects).
     LOOP AT lt_objects INTO DATA(ls_object).
-      DATA(lv_target) = COND devclass( WHEN is_nac( ls_object-devclass ) = abap_true THEN p_mannac ELSE p_man ).
+      DATA(lv_target) = COND devclass( WHEN is_standard( ls_object-devclass ) = abap_true THEN p_mannac ELSE p_man ).
       CHECK lv_target IS NOT INITIAL.
       add( i_prio = 1 i_kind = c_struct i_category = 'MANUAL_CONTENT' i_object = ls_object-object
            i_name = ls_object-obj_name i_devclass = ls_object-devclass
@@ -3150,27 +3920,26 @@ CLASS lcl_kit IMPLEMENTATION.
 
 
   METHOD repo_catalog.
-    " installation order (fixed): tools first (decoupled - nothing depends on them), core,
-    " demos and tests (optional, they need the core; tests may use demos, so demos first)
-    " from S_REPOS ("step|name|URL|package|depends on name"); P_R1..P_R4 select step 1..4
-    LOOP AT s_repos INTO DATA(ls_line) WHERE low IS NOT INITIAL.
-      SPLIT ls_line-low AT '|' INTO DATA(lv_step) DATA(lv_name) DATA(lv_url) DATA(lv_package) DATA(lv_depends).
-      CHECK condense( lv_step ) CO '0123456789' AND lv_package IS NOT INITIAL.
-      DATA(lv_no) = CONV i( condense( lv_step ) ).
-      APPEND VALUE #( step     = lv_no
-                      name     = condense( lv_name )
-                      url      = condense( lv_url )
-                      package  = to_upper( condense( lv_package ) )
-                      depends  = condense( lv_depends )
-                      selected = SWITCH #( lv_no WHEN 1 THEN p_r1 WHEN 2 THEN p_r2
-                                                 WHEN 3 THEN p_r3 WHEN 4 THEN p_r4 ) ) TO rt.
+    " installation order = order of the installation descriptor (ABAP-PRC: tools first - decoupled,
+    " nothing depends on them -, core, demos and tests); selected in the repository popup or S_REPO
+    DATA(lv_step) = 0.
+    LOOP AT lcl_descriptor=>gs-repositories INTO DATA(ls_repo) WHERE package IS NOT INITIAL.
+      lv_step += 1.
+      APPEND VALUE #( step     = lv_step
+                      name     = condense( ls_repo-name )
+                      url      = condense( ls_repo-url )
+                      package  = ls_repo-package
+                      depends  = ls_repo-depends_on
+                      optional = ls_repo-optional
+                      text     = ls_repo-description
+                      selected = xsdbool( line_exists( mt_repo_sel[ table_line = to_upper( ls_repo-name ) ] ) ) )
+             TO rt.
     ENDLOOP.
-    SORT rt BY step.
   ENDMETHOD.
 
 
   METHOD repo_selected.
-    r = boolc( p_r1 = abap_true OR p_r2 = abap_true OR p_r3 = abap_true OR p_r4 = abap_true ).
+    r = xsdbool( mt_repo_sel IS NOT INITIAL ).
   ENDMETHOD.
 
 
@@ -3180,12 +3949,9 @@ CLASS lcl_kit IMPLEMENTATION.
 
 
   METHOD git_credentials.
-    " GitHub token for private repositories; GitHub accepts any user name with a token
-    e_user  = condense( CONV string( p_gitusr ) ).
-    e_token = condense( CONV string( p_gittok ) ).
-    IF e_token IS NOT INITIAL AND e_user IS INITIAL.
-      e_user = `x-access-token`.
-    ENDIF.
+    " public repositories need no login. A private repository is created once in abapGit with
+    " login, then the kit runs again
+    CLEAR: e_user, e_token.
   ENDMETHOD.
 
 
@@ -3616,9 +4382,15 @@ CLASS lcl_kit IMPLEMENTATION.
 
     LOOP AT repo_catalog( ) INTO DATA(ls_repo) WHERE selected = abap_true.
       DATA(lv_name) = CONV sobj_name( ls_repo-package ).
-      IF ls_repo-depends IS NOT INITIAL AND line_exists( lt_open[ table_line = ls_repo-depends ] ).
+      DATA(lv_waits_for) = ``.
+      LOOP AT ls_repo-depends INTO DATA(lv_depends).
+        IF line_exists( lt_open[ table_line = lv_depends ] ).
+          lv_waits_for = |{ lv_waits_for }{ COND string( WHEN lv_waits_for IS NOT INITIAL THEN `, ` ) }{ lv_depends }|.
+        ENDIF.
+      ENDLOOP.
+      IF lv_waits_for IS NOT INITIAL.
         add( i_prio = 2 i_kind = c_install i_category = 'REPO_WAITING' i_object = 'DEVC' i_name = lv_name
-             i_info = |{ ls_repo-name } waits for { ls_repo-depends }: install that first, then run again| ).
+             i_info = |{ ls_repo-name } waits for { lv_waits_for }: install that first, then run again| ).
         APPEND ls_repo-name TO lt_open.
         CONTINUE.
       ENDIF.
@@ -3686,7 +4458,8 @@ CLASS lcl_kit IMPLEMENTATION.
       IF lv_error IS NOT INITIAL.
         add( i_prio = 2 i_kind = c_install i_category = 'REPO_ERROR' i_object = 'DEVC' i_name = lv_name
              i_info = |{ ls_repo-name }: { lv_error }{ COND string( WHEN lv_token IS INITIAL
-                                                                THEN ` - private repository? Enter GitHub user and token` ) }| ).
+                                                                THEN ` - private repository? Create it once in abapGit ` &&
+                                                                     `with login, then run the kit again` ) }| ).
         APPEND ls_repo-name TO lt_open.
         CONTINUE.
       ENDIF.
@@ -4139,11 +4912,13 @@ CLASS lcl_kit IMPLEMENTATION.
     IF cs_issue-action IS INITIAL OR cs_issue-status = c_done.
       RETURN.
     ENDIF.
-    " critical repairs only with a go (P_GO, optionally limited by S_GO); the test run still shows
-    " what they would do, so the go can be given on the basis of the test run and EXPLAIN
-    IF i_test = abap_false AND is_critical( cs_issue-category ) = abap_true
-       AND go_given( cs_issue-category ) = abap_false.
-      cs_issue-result = |GO NEEDED: critical - read EXPLAIN, then run with P_GO (S_GO { cs_issue-category })|.
+    " only chosen steps run: critical ones with an explicit go (step popup, click, S_GO), safe ones
+    " with P_SAFE / the step popup. The test run still shows what they would do, so the go can be
+    " given on the basis of the test run and EXPLAIN
+    IF i_test = abap_false AND may_execute( cs_issue-category ) = abap_false.
+      cs_issue-result = COND #( WHEN is_critical( cs_issue-category ) = abap_true
+                                THEN |GO NEEDED: critical - read EXPLAIN, then select it (dialog) or set S_GO { cs_issue-category }|
+                                ELSE |NOT SELECTED: select the step (dialog) or set P_SAFE| ).
       cs_issue-status = c_open.
       RETURN.
     ENDIF.
@@ -4151,8 +4926,6 @@ CLASS lcl_kit IMPLEMENTATION.
     DATA(lv_result) = ``.
     mv_critical = xsdbool( i_test = abap_false AND is_critical( cs_issue-category ) = abap_true ).
     CASE cs_issue-category.
-      WHEN 'ROOT_LANG'.
-        lv_result = set_root_cloud( i_test ).
       WHEN 'PKG_MISSING'.
         lv_result = create_package( i_name = cs_issue-obj_name i_test = i_test ).
       WHEN 'PKG_ATTR'.
@@ -4160,7 +4933,7 @@ CLASS lcl_kit IMPLEMENTATION.
       WHEN 'MANUAL_CONTENT'.
         lv_result = move_object( i_object = cs_issue-object
                                  i_name   = cs_issue-obj_name
-                                 i_target = COND #( WHEN is_nac( cs_issue-devclass ) = abap_true
+                                 i_target = COND #( WHEN is_standard( cs_issue-devclass ) = abap_true
                                                     THEN p_mannac ELSE p_man )
                                  i_test   = i_test ).
         IF i_test = abap_false AND lv_result NS 'ERROR'.
@@ -4243,8 +5016,9 @@ CLASS lcl_kit IMPLEMENTATION.
 
 
   METHOD find_user_mail.
-    " run and error mails go to the creator of the run (the job user): without a mail address the
-    " notification step fails (ZPRC_NOTIFICATION/004) - checked for the user running the kit
+    " ABAP-PRC specific (hint only, harmless for other projects): run and error mails go to the
+    " creator of the run (the job user); without a mail address the notification step fails
+    " (ZPRC_NOTIFICATION/004) - checked for the user running the kit
     SELECT SINGLE a~smtp_addr FROM usr21 AS u
       INNER JOIN adr6 AS a ON a~addrnumber = u~addrnumber AND a~persnumber = u~persnumber
       WHERE u~bname = @sy-uname AND a~smtp_addr <> @space
@@ -4259,16 +5033,16 @@ CLASS lcl_kit IMPLEMENTATION.
 
 
   METHOD detect_uninstall.
-    " Uninstall (P_UNINST): repositories in reverse catalog order - tests, demos, core, tools.
-    " The core waits while demos or tests are installed (they use it). One step per repository
-    " and round: content (abapGit purge: objects, packages, registration) -> left-over packages
-    " -> left-over registration. With all four repositories also the rest of the root tree
-    " (manual content); the empty root package stays for a new installation.
+    " Uninstall (P_UNINST): repositories in reverse order of the installation descriptor (ABAP-PRC:
+    " tests, demos, core, tools). A repository waits while repositories that depend on it are
+    " installed. One step per repository and round: content (abapGit purge: objects, packages,
+    " registration) -> left-over packages -> left-over registration. With all repositories also the
+    " rest of the root tree (manual content); the empty root package stays for a new installation.
     DATA lt_waiting TYPE string_table.
 
     IF repo_selected( ) = abap_false.
       add( i_prio = 0 i_kind = c_uninst i_category = 'UNINST_NONE' i_object = 'DEVC' i_name = CONV #( p_all )
-           i_info = `Uninstall: select the repositories to remove` ).
+           i_info = `Uninstall: select the repositories to remove (S_REPO, empty = all)` ).
       RETURN.
     ENDIF.
     IF abapgit_installed( ) = abap_false OR git_pool( ) IS INITIAL.
@@ -4279,6 +5053,9 @@ CLASS lcl_kit IMPLEMENTATION.
     ENDIF.
 
     find_foreign_locks( ).
+    " all deployment descriptors before anything is deleted (the purge removes their implementations)
+    read_descriptors( ).
+    add_content_findings( c_uninst ).
 
     DATA(lt_catalog) = repo_catalog( ).
     SORT lt_catalog BY step DESCENDING.
@@ -4294,9 +5071,10 @@ CLASS lcl_kit IMPLEMENTATION.
 
       IF ls_repo-selected = abap_false.
         IF ls_repo-depends IS NOT INITIAL.
-          APPEND ls_repo-depends TO lt_waiting.
+          APPEND LINES OF ls_repo-depends TO lt_waiting.
           add( i_prio = 2 i_kind = c_uninst i_category = 'UNINST_KEPT' i_object = 'DEVC' i_name = lv_name
-               i_info = |{ ls_repo-name } stay installed, so { ls_repo-depends } stays as well (it is used)| ).
+               i_info = |{ ls_repo-name } stay installed, so { concat_lines_of( table = ls_repo-depends sep = `, ` ) } | &&
+                        |stays as well (it is used)| ).
         ENDIF.
         CONTINUE.
       ENDIF.
@@ -4329,9 +5107,7 @@ CLASS lcl_kit IMPLEMENTATION.
                           |ABAP-PRC is installed again (same app IDs, references work again)| ).
           ENDIF.
         ENDLOOP.
-        IF ls_repo-depends IS NOT INITIAL.
-          APPEND ls_repo-depends TO lt_waiting.
-        ENDIF.
+        APPEND LINES OF ls_repo-depends TO lt_waiting.
         CONTINUE.
       ENDIF.
       DATA(lv_objects)  = COND i( WHEN lv_exists = abap_true THEN lines( release_content( ls_repo-package ) ) ).
@@ -4349,13 +5125,11 @@ CLASS lcl_kit IMPLEMENTATION.
              i_info = |{ ls_repo-name }: objects gone, still registered in abapGit|
              i_action = 'Unregister in abapGit' ).
       ENDIF.
-      IF ls_repo-depends IS NOT INITIAL.
-        APPEND ls_repo-depends TO lt_waiting.
-      ENDIF.
+      APPEND LINES OF ls_repo-depends TO lt_waiting.
     ENDLOOP.
 
     " rest of the root tree (manual content): only when all repositories go and are gone
-    CHECK p_r1 = abap_true AND p_r2 = abap_true AND p_r3 = abap_true AND p_r4 = abap_true.
+    CHECK all_selected( ) = abap_true.
     LOOP AT mt_issues TRANSPORTING NO FIELDS WHERE kind = c_uninst AND action IS NOT INITIAL.
       RETURN.
     ENDLOOP.
@@ -4915,7 +5689,7 @@ CLASS lcl_kit IMPLEMENTATION.
     mo_alv->get_functions( )->set_all( abap_true ).
     mo_alv->get_display_settings( )->set_list_header(
       |ABAP-PRC Installation and Repair Kit: { lines( mt_issues ) } row(s)|
-   && COND string( WHEN p_test = abap_false AND p_fixall = abap_true THEN ` - repaired` ) ).
+   && COND string( WHEN mv_executed = abap_true THEN ` - steps executed` ) ).
     mo_alv->get_display_settings( )->set_striped_pattern( abap_true ).
 
     DATA(lo_columns) = mo_alv->get_columns( ).
@@ -4961,7 +5735,8 @@ CLASS lcl_kit IMPLEMENTATION.
     DATA(ls_test) = <issue>.
     fix( EXPORTING i_test = abap_true CHANGING cs_issue = ls_test ).
 
-    DATA(lv_question) = |{ <issue>-action }: { <issue>-object } { <issue>-obj_name }? Test run: { ls_test-result }|.
+    DATA(lv_question) = |{ COND string( WHEN <issue>-risk = 'CRITICAL' THEN `CRITICAL (see EXPLAIN) - ` ) }| &&
+                        |{ <issue>-action }: { <issue>-object } { <issue>-obj_name }? Test run: { ls_test-result }|.
     CALL FUNCTION 'POPUP_TO_CONFIRM'
       EXPORTING
         titlebar              = 'ABAP-PRC Installation and Repair Kit'
@@ -4977,6 +5752,10 @@ CLASS lcl_kit IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " the confirmation is the explicit go for this category
+    IF may_execute( <issue>-category ) = abap_false.
+      APPEND VALUE #( sign = 'I' option = 'EQ' low = <issue>-category ) TO mr_go.
+    ENDIF.
     fix( EXPORTING i_test = abap_false CHANGING cs_issue = <issue> ).
     COMMIT WORK.
     save( ).
@@ -4988,61 +5767,65 @@ ENDCLASS.
 
 INITIALIZATION.
   lcl_kit=>set_texts( ).
-  lcl_kit=>set_defaults( ).
 
 AT SELECTION-SCREEN OUTPUT.
-  " the GitHub token is shown masked
-  LOOP AT SCREEN.
-    IF screen-name = 'P_GITTOK'.
-      screen-invisible = 1.
-      MODIFY SCREEN.
-    ENDIF.
-  ENDLOOP.
+  " defaults from the installation descriptor, only the fields of the chosen mode
+  lcl_kit=>screen_output( ).
+
+AT SELECTION-SCREEN.
+  lcl_kit=>screen_check( ).
+
+" F1: what happens, critical, reversible, transported
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_inst.
+  lcl_kit=>show_help( 'P_INST' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_uninst.
+  lcl_kit=>show_help( 'P_UNINST' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_url.
+  lcl_kit=>show_help( 'P_URL' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_all.
+  lcl_kit=>show_help( 'P_ALL' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_trkorr.
+  lcl_kit=>show_help( 'P_TRKORR' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_test.
+  lcl_kit=>show_help( 'P_TEST' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_adv.
+  lcl_kit=>show_help( 'P_ADV' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR s_repo-low.
+  lcl_kit=>show_help( 'S_REPO' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_safe.
+  lcl_kit=>show_help( 'P_SAFE' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR s_go-low.
+  lcl_kit=>show_help( 'S_GO' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_nodisp.
+  lcl_kit=>show_help( 'P_NODISP' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_tplac.
+  lcl_kit=>show_help( 'P_TPLAC' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_tplnac.
+  lcl_kit=>show_help( 'P_TPLNAC' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_man.
+  lcl_kit=>show_help( 'P_MAN' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_mannac.
+  lcl_kit=>show_help( 'P_MANNAC' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR s_root-low.
+  lcl_kit=>show_help( 'S_ROOT' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR s_pref-low.
+  lcl_kit=>show_help( 'S_PREF' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_basis.
+  lcl_kit=>show_help( 'P_BASIS' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_user.
+  lcl_kit=>show_help( 'P_USER' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_role.
+  lcl_kit=>show_help( 'P_ROLE' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_bcat.
+  lcl_kit=>show_help( 'P_BCAT' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_rltrk.
+  lcl_kit=>show_help( 'P_RLTRK' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_target.
+  lcl_kit=>show_help( 'P_TARGET' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_langv.
+  lcl_kit=>show_help( 'P_LANGV' ).
+AT SELECTION-SCREEN ON HELP-REQUEST FOR p_wl.
+  lcl_kit=>show_help( 'P_WL' ).
 
 START-OF-SELECTION.
-  " abapGit developer version first: the kit calls its global classes (the standalone version keeps
-  " them local to its program) - without it no registration, pull or purge. In dialog stop at once
-  SELECT SINGLE @abap_true FROM seoclass WHERE clsname = 'ZCL_ABAPGIT_REPO_SRV' INTO @DATA(gv_abapgit).
-  IF gv_abapgit = abap_false AND sy-batch = abap_false AND p_nodisp = abap_false
-     AND ( p_r1 = abap_true OR p_r2 = abap_true OR p_r3 = abap_true OR p_r4 = abap_true ).
-    MESSAGE |abapGit developer version missing (class ZCL_ABAPGIT_REPO_SRV) - the standalone version | &&
-            |is not enough. In it: "New Online" https://github.com/abapGit/abapGit into a local package | &&
-            |(e.g. $ABAPGIT), pull, then start the kit again.| TYPE 'I' DISPLAY LIKE 'E'.
-    RETURN.
-  ENDIF.
-  " the clear question before anything happens: Basis steps change authorizations of users -
-  " installing: create the role and assign it; uninstalling: delete the kit's role
-  IF sy-batch = abap_false AND p_nodisp = abap_false.
-    DATA gv_answer TYPE c LENGTH 1.
-    CALL FUNCTION 'POPUP_TO_CONFIRM'
-      EXPORTING
-        titlebar              = COND string( WHEN p_uninst = abap_true THEN `Delete role and authorizations?`
-                                             ELSE `Basis steps (optional)` )
-        text_question         = COND string(
-          WHEN p_uninst = abap_true
-            THEN |Also delete role { p_role } with its authorizations, profile and user assignments? | &&
-                 |Only if the kit created it; launchpad apps and catalogs are removed anyway. | &&
-                 |No = the role stays (e.g. maintained by the role administration). | &&
-                 |Business catalogs stay: after a new installation they work again.|
-          " (the popup shows about 400 characters)
-          ELSE |Also do the Basis steps? Role { p_role } with the launchpad catalog(s) and SU24 | &&
-               |authorizations (open fields *, profile generated), assigned to { p_user } - changes | &&
-               |authorizations, usually done by the role administration.| &&
-               COND string( WHEN p_bcat IS NOT INITIAL
-                 THEN | Business catalog { p_bcat }: gets all apps - LOCAL in client { sy-mandt } | &&
-                      |only, NOT transported (repeat in every client/system).| ) )
-        text_button_1         = 'Yes'
-        text_button_2         = 'No'
-        default_button        = COND char1( WHEN p_basis = abap_true THEN '1' ELSE '2' )
-        display_cancel_button = abap_true
-      IMPORTING
-        answer                = gv_answer
-      EXCEPTIONS
-        OTHERS                = 1.
-    CASE gv_answer.
-      WHEN '1'. p_basis = abap_true.
-      WHEN '2'. p_basis = abap_false.
-      WHEN OTHERS. RETURN.
-    ENDCASE.
-  ENDIF.
   NEW lcl_kit( )->run( ).
