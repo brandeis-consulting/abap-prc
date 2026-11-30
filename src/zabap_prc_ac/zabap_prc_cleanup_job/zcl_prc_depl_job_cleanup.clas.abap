@@ -1,5 +1,5 @@
 "! <p class="shorttext synchronized">Deployment descriptor: cleanup job</p>
-"! BAdI ZPRC_APP_JOB_DEPLOYMENT, filter JOB_CATALOG = ZAJC_PRC_CLEANUP_JOB: SU24 values of the application
+"! BAdI ZAIK_APP_JOB_DEPLOYMENT, filter JOB_CATALOG = ZAJC_PRC_CLEANUP_JOB: SU24 values of the application
 "! job catalog. Read by installation tools, not used at runtime.
 CLASS zcl_prc_depl_job_cleanup DEFINITION
   PUBLIC
@@ -7,7 +7,7 @@ CLASS zcl_prc_depl_job_cleanup DEFINITION
   CREATE PUBLIC.
 
   PUBLIC SECTION.
-    INTERFACES zif_prc_app_job_deployment.
+    INTERFACES zif_aik_app_job_deployment.
 
 ENDCLASS.
 
@@ -15,7 +15,7 @@ ENDCLASS.
 
 CLASS zcl_prc_depl_job_cleanup IMPLEMENTATION.
 
-  METHOD zif_prc_app_job_deployment~get_descriptor.
+  METHOD zif_aik_app_job_deployment~get_descriptor.
     result-su24 = VALUE #(
       object = `SAJC` name = `ZAJC_PRC_CLEANUP_JOB`
       authorizations = VALUE #(
@@ -27,3 +27,4 @@ CLASS zcl_prc_depl_job_cleanup IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
