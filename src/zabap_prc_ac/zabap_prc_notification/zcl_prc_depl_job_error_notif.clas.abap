@@ -1,0 +1,27 @@
+"! <p class="shorttext synchronized">Deployment descriptor: error notification job</p>
+"! BAdI ZPRC_APP_JOB_DEPLOYMENT, filter JOB_CATALOG = ZAJC_PRC_ERROR_NOTIFICATION: SU24 values of the
+"! application job catalog. Read by installation tools, not used at runtime.
+CLASS zcl_prc_depl_job_error_notif DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC.
+
+  PUBLIC SECTION.
+    INTERFACES zif_prc_app_job_deployment.
+
+ENDCLASS.
+
+
+
+CLASS zcl_prc_depl_job_error_notif IMPLEMENTATION.
+
+  METHOD zif_prc_app_job_deployment~get_descriptor.
+    result-su24 = VALUE #(
+      object = `SAJC` name = `ZAJC_PRC_ERROR_NOTIFICATION`
+      authorizations = VALUE #(
+        ( object = `S_START` okflag = `X` )
+        ( object = `ZPRC_PROC` okflag = `Y` fields = VALUE #(
+            ( field = `ACTVT` values = VALUE #( ( `03` ) ) ) ( field = `ZPRCNAME` ) ) ) ) ).
+  ENDMETHOD.
+
+ENDCLASS.

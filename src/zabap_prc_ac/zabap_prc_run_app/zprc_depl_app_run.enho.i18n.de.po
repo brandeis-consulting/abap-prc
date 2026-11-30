@@ -1,0 +1,10 @@
+#, fuzzy
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: TLGS/ENHOZPRC_DEPL_APP_RUN 13/0000010007TEXT, maxlen=255
+msgid "Deployment descriptor: Run app"
+msgstr ""

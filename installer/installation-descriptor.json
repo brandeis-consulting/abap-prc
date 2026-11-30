@@ -37,7 +37,12 @@
     { "name": "Tests", "url": "https://github.com/brandeis-consulting/abap-prc-test", "package": "ZABAP_PROCESSING_CENTER_TEST",
       "optional": true, "dependsOn": ["Core"], "description": "Unit and integration tests of the core - for contributors." }
   ],
-  "appDescriptorBadi": "ZPRC_APP_DESCRIPTOR",
+  "deploymentDescriptors": [
+    { "kind": "fioriApp", "badi": "ZPRC_FIORI_APP_DEPLOYMENT", "filter": "SERVICE_BINDING",
+      "description": "Fiori app of a service binding: launchpad app and SU24 values of the service group" },
+    { "kind": "applicationJob", "badi": "ZPRC_APP_JOB_DEPLOYMENT", "filter": "JOB_CATALOG",
+      "description": "Application job catalog: SU24 values" }
+  ],
   "launchpad": {
     "catalogs": [
       { "id": "ZABAP_PROCESSING_CENTER",
