@@ -1,10 +1,6 @@
 {
   "schemaVersion": 1,
   "rootPackage": "ZABAP_PROCESSING_CENTER_ALL",
-  "templates": {
-    "abapCloud": "ZABAP_PRC_AC",
-    "standardAbap": "ZABAP_PRC_NAC"
-  },
   "manualContent": {
     "abapCloud": "ZABAP_PRC_MANUAL",
     "standardAbap": "ZABAP_PRC_MANUAL_NAC"
