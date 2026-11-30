@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "rootPackage": "ZABAP_PROCESSING_CENTER_ALL",
-  "manualContent": {
-    "abapCloud": "ZABAP_PRC_MANUAL",
-    "standardAbap": "ZABAP_PRC_MANUAL_NAC"
+  "fioriAuthContent": {
+    "abapCloud": "ZABAP_PRC_FIORI_AUTH",
+    "standardAbap": "ZABAP_PRC_FIORI_AUTH_NAC"
   },
   "packages": [
     { "name": "ZABAP_PRC_NAC", "parent": "ZABAP_PROCESSING_CENTER", "languageVersion": "standardAbap", "description": "ABAP-PRC: Core - Standard ABAP (on-premise only)" },
