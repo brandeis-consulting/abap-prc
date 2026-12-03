@@ -27,6 +27,7 @@
         "titles": [ { "langu": "E", "title": "ABAP Processing Center" }, { "langu": "D", "title": "ABAP Processing Center" } ] }
     ],
     "role": "ZABAP_PROCESSING_CENTER",
+    "roleDescription": "ABAP Processing Center",
     "businessCatalog": "ZBC_ABAP_PROCESSING_CENTER"
   },
   "apps": [
@@ -37,7 +38,7 @@
                                    { "langu": "D", "title": "Processing Center", "subtitle": "Verarbeitete Nachricht" } ] },
       "su24": { "object": "G4BA", "name": "ZUI_PRC_PROCESSED_MESSAGES_O4", "authorizations": [
           { "object": "S_START", "okflag": "X" },
-          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03", "16"]},{"field": "ZPRCNAME"}] } ] } },
+          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03", "16"]},{"field": "ZPRCNAME", "values": ["*"]}] } ] } },
     { "serviceBinding": "ZUI_PRC_PROCESSED_OBJECT_O4",
       "launchpadApp": { "catalog": "ZABAP_PROCESSING_CENTER", "semanticObject": "ABAP_PRC_ProcessedObject", "action": "show",
                         "ui5AppId": "abap.processing_center.processed_object", "bsp": "ZUIPRCPROCOBJ",
@@ -45,7 +46,7 @@
                                    { "langu": "D", "title": "Processing Center", "subtitle": "Verarbeitetes Objekt" } ] },
       "su24": { "object": "G4BA", "name": "ZUI_PRC_PROCESSED_OBJECT_O4", "authorizations": [
           { "object": "S_START", "okflag": "X" },
-          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03", "06", "16"]},{"field": "ZPRCNAME"}] } ] } },
+          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03", "06", "16"]},{"field": "ZPRCNAME", "values": ["*"]}] } ] } },
     { "serviceBinding": "ZUI_PRC_RUN_O4",
       "launchpadApp": { "catalog": "ZABAP_PROCESSING_CENTER", "semanticObject": "ABAP_PRC_Run", "action": "show",
                         "ui5AppId": "abap.processing_center.run", "bsp": "ZUIPRCRUN",
@@ -53,8 +54,8 @@
                                    { "langu": "D", "title": "Processing Center", "subtitle": "Lauf" } ] },
       "su24": { "object": "G4BA", "name": "ZUI_PRC_RUN_O4", "authorizations": [
           { "object": "S_START", "okflag": "X" },
-          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03", "06", "16"]},{"field": "ZPRCNAME"}] },
-          { "object": "ZPRC_RUN", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03", "06"]},{"field": "ZPRCRUNAPP"}] } ] } },
+          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03", "06", "16"]},{"field": "ZPRCNAME", "values": ["*"]}] },
+          { "object": "ZPRC_RUN", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03", "06"]},{"field": "ZPRCRUNAPP", "values": ["*"]}] } ] } },
     { "serviceBinding": "ZUI_PRC_DEMO_BR_ACTION_O4",
       "su24": { "object": "G4BA", "name": "ZUI_PRC_DEMO_BR_ACTION_O4", "authorizations": [
           { "object": "S_START", "okflag": "X" },
@@ -105,16 +106,16 @@
     { "jobCatalog": "ZAJC_PRC_CLEANUP_JOB",
       "su24": { "object": "SAJC", "name": "ZAJC_PRC_CLEANUP_JOB", "authorizations": [
           { "object": "S_START", "okflag": "X" },
-          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["06"]},{"field": "ZPRCNAME"}] },
-          { "object": "ZPRC_RUN", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["06"]},{"field": "ZPRCRUNAPP"}] } ] } },
+          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["06"]},{"field": "ZPRCNAME", "values": ["*"]}] },
+          { "object": "ZPRC_RUN", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["06"]},{"field": "ZPRCRUNAPP", "values": ["*"]}] } ] } },
     { "jobCatalog": "ZAJC_PRC_ERROR_NOTIFICATION",
       "su24": { "object": "SAJC", "name": "ZAJC_PRC_ERROR_NOTIFICATION", "authorizations": [
           { "object": "S_START", "okflag": "X" },
-          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03"]},{"field": "ZPRCNAME"}] } ] } },
+          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03"]},{"field": "ZPRCNAME", "values": ["*"]}] } ] } },
     { "jobCatalog": "ZAJC_PRC_RETRY_JOB",
       "su24": { "object": "SAJC", "name": "ZAJC_PRC_RETRY_JOB", "authorizations": [
           { "object": "S_START", "okflag": "X" },
-          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["16"]},{"field": "ZPRCNAME"}] } ] } },
+          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["16"]},{"field": "ZPRCNAME", "values": ["*"]}] } ] } },
     { "jobCatalog": "ZAJC_PRC_DEMO_BJ_PLAIN_JOB",
       "su24": { "object": "SAJC", "name": "ZAJC_PRC_DEMO_BJ_PLAIN_JOB", "authorizations": [
           { "object": "S_START", "okflag": "X" } ] } },
