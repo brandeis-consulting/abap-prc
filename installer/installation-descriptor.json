@@ -1,6 +1,5 @@
 {
   "schemaVersion": 1,
-  "rootPackage": "ZABAP_PROCESSING_CENTER_ALL",
   "rootLanguageVersion": "abapCloud",
   "fioriAuthContent": {
     "abapCloud": "ZABAP_PRC_FIORI_AUTH",
