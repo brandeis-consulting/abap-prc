@@ -95,7 +95,8 @@
                         "texts": [ { "langu": "E", "title": "Demo: Service Contracts", "subtitle": "Mass Rate Adjustment" },
                                    { "langu": "D", "title": "Demo: Serviceverträge", "subtitle": "Massenanpassung der Preise" } ] },
       "su24": { "object": "G4BA", "name": "ZUI_PRC_DEMO_SRVCTR_O4", "authorizations": [
-          { "object": "S_START", "okflag": "X" } ] } },
+          { "object": "S_START", "okflag": "X" },
+          { "object": "ZPRC_RUN", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["01"]},{"field": "ZPRCRUNAPP", "values": ["DEMO_RATE_ADJUSTMENT", "DEMO_CONS_CHECK"]}] } ] } },
     { "serviceBinding": "ZUI_PRC_DEMO_BR_PERSIST_O4",
       "su24": { "object": "G4BA", "name": "ZUI_PRC_DEMO_BR_PERSIST_O4", "authorizations": [
           { "object": "S_START", "okflag": "X" } ] } },
