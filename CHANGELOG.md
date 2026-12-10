@@ -13,8 +13,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
-- Demo *Equipment*: copying an equipment no longer dumps with a duplicate key, and creating an equipment
-  after a copy works again (demo repository, on `main`).
+- Demo *Equipment*: copying an equipment no longer dumps with a duplicate key (demo repository, on `main`).
 
 ### Changed
 
