@@ -411,8 +411,10 @@ From the save of a RAP business object, call `create_and_schedule_bgpf` in `save
 objects and starts the processing. Example: saver of `ZBP_R_PRC_DEMO_BR_PPPRC` (demo *BAPIs in RAP*, the demo that
 creates objects in a RAP save).
 
-`ZCL_PRC_PROCESSING_API` checks no authorization. The RAP action `createProcessedObject` of the processed object
-business object checks `ZPRC_PROC` 01 – use it if your caller should be checked.
+`ZCL_PRC_PROCESSING_API` checks no authorization when it creates objects or processes them directly or via bgPF.
+With `create` or `create_and_schedule_job` the retry job processes them and checks `ZPRC_PROC` 16 of its user. The
+RAP action `createProcessedObject` of the processed object business object checks `ZPRC_PROC` 01 – use it if your
+caller should be checked.
 
 ## 6 Build a run job for mass processing
 

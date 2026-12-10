@@ -97,7 +97,8 @@ Both mails are processes of ABAP-PRC themselves: a mail that cannot be sent is a
 - **Sender:** fixed, `no_reply@abap-processing-center.de`. Make sure your mail server accepts it.
 - **Error mail recipient:** the mail address stored at the processed object (`MailAddress`, set when the object is
   created). Objects without mail address are not reported.
-- **Run mail recipient:** the user who started the run. Maintain a default e-mail address in the user's address
+- **Run mail recipient:** the user the run job runs under – whoever started the run from an app, or the job user of a scheduled job. Give a technical job user a mail address, or return `abap_false` in
+  `notify_on_completion` of the run job. Maintain a default e-mail address in the user's address
   data; without it the mail fails with `ZPRC_NOTIFICATION/004`. Maintain the address, then resume.
 - **Links:** on premise the links in the mails need the system URL from `ZCL_PRC_SYSTEM_URL` (Standard ABAP part of
   the core). Without it the mail is sent without links and the step carries the warning `ZPRC_NOTIFICATION/008`.
@@ -151,11 +152,12 @@ Uninstalling deletes all data of ABAP-PRC – processed objects, steps, messages
 | `ZPRC_PROCESS_MESSAGE/021` "Process class … cannot be loaded" | syntax error or missing process class, found when objects are created or shown in the apps | fix the class; a syntax error inside a step shows as `/025` or `/019` |
 | `ZPRC_PROCESS_MESSAGE/023` or `/024` | program error in the transition (success message of type E, A or X; findings with another end state) | fix the transition – see [Error handling](error-handling.md) |
 | Run job aborted with `ZPRC_RUN/014` | job user lacks `ZPRC_RUN` 01 for the application | add it to the role of the job user |
+| Starting a run from an app fails with `ZPRC_PROCESS_MESSAGE/003` | the user has no `ZPRC_RUN` 01 for the application | grant it ([Authorizations](authorizations.md)) |
 | Starting a run from an app fails with `ZPRC_RUN/009` | the job could not be scheduled; the run is not created | fix the cause named in the message and start again |
 | Starting a run fails with `ZPRC_RUN/010` | job template does not exist, or the user may not schedule it | check the template and the `S_APJ_*` authorizations |
 | Starting a run fails with `ZPRC_RUN/001` | a parameter is not defined in the job template | add it to the template or remove it from the call |
 | Simulation run aborted with `ZPRC_PROCESS_MESSAGE/026` or `/027` | the process does not allow simulation | see [Transactional model – Simulation runs](transactional-model.md#simulation-runs) |
-| Run mail fails with `ZPRC_NOTIFICATION/004` | the user who started the run has no mail address | maintain it, then resume the notification object |
+| Run mail fails with `ZPRC_NOTIFICATION/004` | the user of the run job (who started the run, or the job user) has no mail address | maintain it, then resume the notification object |
 | Mails without links, warning `ZPRC_NOTIFICATION/008` | system URL unknown | check that the Standard ABAP part of the core is installed |
 | Mails fail with `ZPRC_NOTIFICATION/011` | mail service error, e.g. SMTP down | fix SCOT; the retry job for the notifications repeats them |
 | Error Notification job on S/4HANA 2023 can be scheduled without processes | `S_PROC` is not marked as mandatory in the template on 2023 | always enter the processes in `S_PROC` |

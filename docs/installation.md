@@ -16,7 +16,7 @@ and step of the kit: [Install a project](https://github.com/brandeis-consulting/
 | [abap-prc](https://github.com/brandeis-consulting/abap-prc) | `ZABAP_PROCESSING_CENTER` | always |
 | [abap-prc-tools](https://github.com/brandeis-consulting/abap-prc-tools) | `ZABAP_PROCESSING_CENTER_TOOLS` | always |
 | [abap-prc-demo](https://github.com/brandeis-consulting/abap-prc-demo) | `ZABAP_PROCESSING_CENTER_DEMO` | optional – examples, not for productive systems |
-| [abap-prc-test](https://github.com/brandeis-consulting/abap-prc-test) | `ZABAP_PROCESSING_CENTER_TEST` | optional – tests for contributors |
+| [abap-prc-test](https://github.com/brandeis-consulting/abap-prc-test) | `ZABAP_PROCESSING_CENTER_TEST` | optional – tests to verify an installation |
 
 ## 2 After the installation
 
@@ -24,8 +24,8 @@ and step of the kit: [Install a project](https://github.com/brandeis-consulting/
 
 The role `ZABAP_PROCESSING_CENTER` that the kit creates in the steps *Basis* and *My user* is a quick start for
 developers, not a role for your users. Build the roles of your users and job users as described in
-[Authorizations](authorizations.md): the apps of the technical catalog `ZABAP_PROCESSING_CENTER` in your business
-catalogs, concrete process and application names instead of `*`.
+[Authorizations](authorizations.md): the business catalog `ZBC_ABAP_PROCESSING_CENTER` (use or copy it) in your
+roles, concrete process and application names instead of `*`.
 
 Then open the apps, e.g. `/sap/bc/ui2/flp#ABAP_PRC_Run-show`.
 

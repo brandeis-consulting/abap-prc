@@ -19,7 +19,7 @@ Otherwise your user needs:
 | `ZPRC_PROC` | `ZPRCNAME` = `DEMO_EQUI_ASSIGN_CONTRACT`, `DEMO_SRV_CTR_ADJ_RUN` | 03, 16 | see and resume the objects |
 | `ZPRC_RUN` | `ZPRCRUNAPP` = `DEMO_RATE_ADJUSTMENT` | 01, 03 | start and see the mass run |
 
-and the launchpad catalog `ZABAP_PROCESSING_CENTER` in a role: the three apps *Processing Center – Processed Object*,
+and the launchpad catalog `ZABAP_PROCESSING_CENTER` in a role ([Role maintenance](authorizations.md#role-maintenance)): the three apps *Processing Center – Processed Object*,
 *Processed Message* and *Run*, and the demo apps. Starting the mass run as a job (step 5) needs the SAP app
 *Application Jobs* and its authorizations. Details: [Authorizations](authorizations.md).
 
@@ -29,7 +29,7 @@ and the launchpad catalog `ZABAP_PROCESSING_CENTER` in a role: the three apps *P
 2. Run it as ABAP application (F9). The console shows "Demo data initialized".
 
 The class deletes and recreates all demo master data: 15 business partners, 5 materials, 3 equipment categories,
-10,000 equipments and 20 service contracts with 9 items each. Run it again whenever you want to start from scratch.
+10,000 equipments and 50 service contracts with 9 items each. Run it again whenever you want to start from scratch.
 
 ## 3 Run a process
 

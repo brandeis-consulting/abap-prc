@@ -227,7 +227,8 @@ Use the selection names of the retry job, `ZCL_PRC_RETRY_JOB=>co_parameter`:
 ### RAP action createProcessedObject
 
 Static factory action of the business object `ZR_PRC_ProcessedObjectTP`, parameter `ZA_PRC_CreateProcessedObject`
-(fields as above). It creates one object in state `START`; processing follows by the retry job. The precheck rejects
+(fields as above). It creates one object in state `START`; processing follows by the retry job, which checks
+`ZPRC_PROC` 16 of its user. The precheck rejects
 the call:
 
 - without authorization `ZPRC_PROC` activity 01 for the process: `ZPRC_PROCESS_MESSAGE/004` "No authorization to
@@ -313,7 +314,7 @@ its job with the commit of the caller's LUW.
   | --- | --- |
   | `ZPRC_PROCESS_MESSAGE/003` | No authorization to create runs for application '&1' |
   | `ZPRC_RUN/010` | Job template &1 does not exist or you are not authorized to schedule it |
-  | `ZPRC_RUN/001` | Parameter &1 is not defined in job &2 (not checked on S/4HANA 2023) |
+  | `ZPRC_RUN/001` | Parameter &1 is not defined in job &2 (not checked on S/4HANA 2023: there the save fails with `ZPRC_RUN/009`) |
   | `ZPRC_RUN/011` | The run could not be created for application &1 |
 
 - If the job cannot be scheduled in the save, the save fails for the run (`failed-run`, `ZPRC_RUN/009` "Job template

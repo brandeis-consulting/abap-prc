@@ -10,11 +10,13 @@
   | `ZPRC_RUN` | `ZPRCRUNAPP` | application name of a run |
 
 - **Always grant concrete process and application names, never `*`.** Maintain them in PFCG, in the role of the
-  respective user group. The launchpad catalog is `ZABAP_PROCESSING_CENTER`.
+  respective user group. The apps come with a business catalog – see [Role maintenance](#role-maintenance).
 - **The engine checks nothing; apps and jobs check.** A job checks like the app that does the same: the run job like
   `initiateRun` (`ZPRC_RUN` 01), the retry job like resume (`ZPRC_PROC` 16), the clean-up job like deleting (06), the
   error mail job via the access control of the views (03).
-- **Whoever creates, processes.** Creating an object (01) includes its first processing. Triggering it again
+- **Whoever creates, processes – except in a job.** Creating an object (01) includes its first processing directly
+  or via bgPF. Objects processed by a job – created with `create` or `create_and_schedule_job` – are processed by the
+  retry job, which checks `ZPRC_PROC` 16 of its user, also for the first processing. Triggering an object again
   (resume, retry job) is a separate task – typically for support – and needs 16.
 - Scheduling job templates is additionally checked by the application job framework (`S_APJ_*`, per catalog and
   template).
@@ -64,7 +66,7 @@ The error mail (`PRC_ERROR_NOTIFY`) and the run mail (`PRC_RUN_COMPLETED`) are p
 
 - The error mail job checks nothing itself; through the access control it only sees processes its user may display
   (`ZPRC_PROC` 03). The mail process then reads privileged; the recipient is the mail address of the object.
-- The run mail is a technical part of the run (privileged); the recipient is the user who started the run.
+- The run mail is a technical part of the run (privileged); the recipient is the user the run job runs under – whoever started the run from an app, or the job user of a scheduled job.
 - To display them you need `ZPRC_PROC` 03, to process them again (resume or retry job) `ZPRC_PROC` 16 on
   `PRC_ERROR_NOTIFY` and `PRC_RUN_COMPLETED`. **Give the retry job user 16 on both**, otherwise failed mails are not
   repeated.
@@ -140,5 +142,7 @@ Demo and test repository (from the same descriptor, with concrete names):
 
 ## Role maintenance
 
-In PFCG: add the service groups and the catalog `ZABAP_PROCESSING_CENTER` to the role menu, derive the
+In PFCG: add the business catalog `ZBC_ABAP_PROCESSING_CENTER` (created by the kit in the step *Basis*; use it or
+copy it) – or the apps of the technical catalog `ZABAP_PROCESSING_CENTER` in a business catalog of your own – and
+the service groups to the role menu, derive the
 authorizations from the SU24 values and maintain concrete process and application names.

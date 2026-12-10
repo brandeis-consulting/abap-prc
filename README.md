@@ -139,7 +139,7 @@ Build on it:
 - [Golden rules](docs/golden-rules.md) · [Architecture](docs/architecture.md)
 
 Project: [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Upgrading from 0.1](docs/migration-0.1-to-0.2.md) ·
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Feedback](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Versioning
 

@@ -11,6 +11,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Demo *Equipment*: copying an equipment no longer dumps with a duplicate key, and creating an equipment
+  after a copy works again (demo repository, on `main`).
+
+### Changed
+
+- Demo data: `ZCL_PRC_DEMO_COMMON_INIT` creates 50 service contracts instead of 20 (demo repository, on `main`).
+- Documentation: authorization of the retry job for the first processing, recipient of the run mail, business
+  catalog for roles, feedback instead of contributions.
+
 ## [0.2.0] - 2026-12-10
 
 > **Upgrading from 0.1.0?** Read the [breaking changes](#breaking-changes) and the
@@ -56,8 +67,8 @@ one task and tested on its own.
   also when started from an app via `initiateRun`.
 - `ZCL_PRC_RUN_INITIATOR=>schedule_run` has an optional `e_messages` and returns an empty run UUID when it rejects
   the input (before: short dump via `ASSERT`).
-- Run app: status "Aborted" with reason, time filter. Starting a run (`initiateRun`) rejects invalid input with a
-  message.
+- Run app: status "Aborted" with reason, time filter. Starting a run from a host app (`initiateRun`) rejects invalid
+  input with a message.
 - Processed Objects app: time filter, filter by user, navigation directly to the object page.
 - Apps refresh themselves during processing (S/4HANA 2025).
 - Texts in English and German; message texts in the logon language, also for objects processed earlier.
@@ -83,8 +94,8 @@ one task and tested on its own.
   text of the message.
 - Yes/no parameters of the jobs are shown as checkboxes (retry job: `P_IGNR`, "Overrule Resume Scheduling").
 - The Fiori apps call their OData service via their own service group, not via `/IWBEP/ALL`.
-- Only texts visible to end users are translated; technical objects (classes, interfaces, packages, access controls,
-  ICF nodes, MIME folders, service definitions and bindings, BSPs) stay English.
+- German translation of every object with texts – also descriptions of classes, interfaces, packages, access
+  controls, ICF nodes, MIME folders, services and BSPs; behavior definitions have none.
 - The calculation classes of the CDS views (`ZCL_PRC_MESSAGE_TEXT`, `ZCL_PRC_PROC_OBJ_LINK`) have no static
   dependency on other objects of the processing center.
 - Metadata extensions use layer `#PARTNER`; override them with `#CUSTOMER`.

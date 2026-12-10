@@ -129,7 +129,7 @@ monitors runs; it does not start them. Runs are started by run jobs and by your 
 | Processed | progress: processed objects against the total number |
 | Number of Errors, Number of Successes | objects whose latest header is an error, and all others |
 | Run Start | start of the job |
-| Created By | user who started the run |
+| Created By | user the run job runs under: who started the run from an app, or the job user of a scheduled job |
 
 Filters: *App Name* (the application of the run), *Execution Status*, *Simulation*, *Run Start* and *Run End* (both
 as intervals), *Created By*. The newest runs come first.
