@@ -40,6 +40,12 @@ CLASS lhc_Run DEFINITION INHERITING FROM cl_abap_behavior_handler.
       IMPORTING keys FOR ACTION Run~initiateRun.
     METHODS initiaterun FOR MODIFY IMPORTING keys FOR ACTION run~initiaterun.
     METHODS triggerChangedEvent FOR MODIFY keys FOR ACTION Run~triggerChangedEvent.
+
+    "! Delete authorization of a run: ZPRC_RUN 06 for its application and, because
+    "! its processed objects go with it, ZPRC_PROC 06 for each of their processes
+    METHODS _delete_authorization IMPORTING i_run_uuid         TYPE sysuuid_x16
+                                            i_application_name TYPE zprc_run_app_name
+                                  RETURNING VALUE(r_result)    TYPE if_abap_behv=>t_xflag.
 ENDCLASS.
 
 CLASS lhc_Run IMPLEMENTATION.
@@ -75,9 +81,8 @@ CLASS lhc_Run IMPLEMENTATION.
                                                          i_application_name = <ls_run>-ApplicationName
                                                          i_activity         = zcl_prc_auth_run=>co_activity-change ) )
           %delete                     = COND #( WHEN requested_authorizations-%delete = if_abap_behv=>mk-on
-                                                THEN zcl_prc_auth_run=>get_behv_authorization(
-                                                         i_application_name = <ls_run>-ApplicationName
-                                                         i_activity         = zcl_prc_auth_run=>co_activity-delete ) )
+                                                THEN _delete_authorization( i_run_uuid         = key-uuid
+                                                                            i_application_name = <ls_run>-ApplicationName ) )
           %action-triggerChangedEvent = COND #( WHEN requested_authorizations-%action-triggerChangedEvent = if_abap_behv=>mk-on
                                                 THEN zcl_prc_auth_run=>get_behv_authorization(
                                                          i_application_name = <ls_run>-ApplicationName
@@ -210,6 +215,25 @@ CLASS lhc_Run IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 
+  METHOD _delete_authorization.
+    r_result = zcl_prc_auth_run=>get_behv_authorization( i_application_name = i_application_name
+                                                         i_activity         = zcl_prc_auth_run=>co_activity-delete ).
+    IF r_result = if_abap_behv=>auth-unauthorized.
+      RETURN.
+    ENDIF.
+
+    SELECT DISTINCT process_name FROM zprc_proc_object
+      WHERE run_uuid = @i_run_uuid
+      INTO TABLE @DATA(process_names).
+    LOOP AT process_names INTO DATA(process_name).
+      IF zcl_prc_auth_process=>is_authorized( i_process_name = process_name-process_name
+                                              i_activity     = zcl_prc_auth_process=>co_activity-delete ) = abap_false.
+        r_result = if_abap_behv=>auth-unauthorized.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
   METHOD triggerChangedEvent.
     LOOP AT keys INTO DATA(key).
       APPEND key-uuid TO lcl_buffer=>trigger_changed_event.
@@ -227,6 +251,41 @@ ENDCLASS.
 
 CLASS lsc_saver IMPLEMENTATION.
   METHOD save_modified.
+    " A deleted run takes its processed objects with their steps and messages along
+    " (authorization: ZPRC_PROC 06 for their processes, see _DELETE_AUTHORIZATION).
+    " Each object is locked like in the processing engine: an object in processing
+    " fails the whole delete.
+    IF delete-run IS NOT INITIAL.
+      DATA deleted_runs TYPE RANGE OF sysuuid_x16.
+      deleted_runs = VALUE #( FOR d IN delete-run ( sign = 'I' option = 'EQ' low = d-uuid ) ).
+      SELECT uuid, run_uuid FROM zprc_proc_object
+        WHERE run_uuid IN @deleted_runs
+        INTO TABLE @DATA(run_objects).
+      DATA(all_locked) = abap_true.
+      LOOP AT run_objects INTO DATA(run_object).
+        TRY.
+            DATA(locked) = zcl_prc_object_lock=>enqueue( run_object-uuid ).
+          CATCH cx_abap_lock_failure.
+            locked = abap_false.
+        ENDTRY.
+        IF locked = abap_false.
+          all_locked = abap_false.
+          APPEND VALUE #( %key-UUID = run_object-run_uuid ) TO failed-run.
+          " Processed object is locked by another user or process
+          APPEND VALUE #( %key-UUID = run_object-run_uuid
+                          %msg      = new_message( id       = 'ZPRC_PROCESS_MESSAGE'
+                                                   number   = '009'
+                                                   severity = if_abap_behv_message=>severity-error ) )
+                 TO reported-run.
+        ENDIF.
+      ENDLOOP.
+      IF all_locked = abap_true AND run_objects IS NOT INITIAL.
+        DELETE FROM zprc_proc_msg  WHERE processed_object_uuid IN ( SELECT uuid FROM zprc_proc_object WHERE run_uuid IN @deleted_runs ).
+        DELETE FROM zprc_proc_step WHERE processed_object_uuid IN ( SELECT uuid FROM zprc_proc_object WHERE run_uuid IN @deleted_runs ).
+        DELETE FROM zprc_proc_object WHERE run_uuid IN @deleted_runs.
+      ENDIF.
+    ENDIF.
+
     LOOP AT lcl_buffer=>initiate_run INTO DATA(job).
       " Only for runs created in this save - a second safeguard besides CLEANUP
       " against entries of a rolled-back initiateRun
