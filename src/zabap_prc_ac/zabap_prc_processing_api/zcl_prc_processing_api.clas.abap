@@ -12,9 +12,9 @@
 "! caller asked for it explicitly, so a failure must not go unnoticed.
 "!
 "! All methods that create objects raise the unchecked exception
-"! ZCX_PRC_PROCESS_DEFINITION, and create nothing, if a process class does not belong to
-"! the process name: the constant CO_PROCESS_NAME of the class has to be this name
-"! (ZPRC_PROCESS_MESSAGE/032, 033). This is an error in the calling program.
+"! ZCX_PRC_PROCESS_DEFINITION, and create nothing, if a process class belongs to another
+"! process: ZIF_PRC_PROCESS~GET_PROCESS_NAME returns another name than the process name
+"! passed (ZPRC_PROCESS_MESSAGE/032). This is an error in the calling program.
 CLASS zcl_prc_processing_api DEFINITION
   PUBLIC FINAL
   CREATE PUBLIC.

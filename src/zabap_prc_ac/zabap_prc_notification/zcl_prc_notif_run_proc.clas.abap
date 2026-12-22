@@ -36,6 +36,10 @@ ENDCLASS.
 
 CLASS zcl_prc_notif_run_proc IMPLEMENTATION.
 
+  METHOD zif_prc_process~get_process_name.
+    r_process_name = co_process_name.
+  ENDMETHOD.
+
   METHOD zif_prc_process~get_transitions.
     r_transitions = VALUE #( ( start_state = zif_prc_process~co_start         end_state = zcl_prc_notification=>co_prepared )
                              ( start_state = zcl_prc_notification=>co_prepared end_state = zif_prc_process~co_finished ) ).

@@ -81,4 +81,16 @@ INTERFACE zif_prc_process
   METHODS supports_simulation DEFAULT IGNORE
                               RETURNING VALUE(r_result) TYPE abap_bool.
 
+  "! Name of the process this class belongs to. Optional, but recommended: with it, an
+  "! object, or a run, with this class and another process name is rejected when it is
+  "! created (ZPRC_PROCESS_MESSAGE/032). Without an implementation the result is initial:
+  "! nothing is compared, and each new object gets the warning 033.
+  "!
+  "! Return a constant. The method is called when objects are created, outside the
+  "! isolated step session.
+  "!
+  "! @parameter r_process_name | Process name; the same as in the processed objects.
+  METHODS get_process_name DEFAULT IGNORE
+                           RETURNING VALUE(r_process_name) TYPE zprc_process_name.
+
 ENDINTERFACE.

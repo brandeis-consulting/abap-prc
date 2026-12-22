@@ -13,13 +13,15 @@ CLASS zcl_prc_db_writer DEFINITION PUBLIC FINAL CREATE PRIVATE.
     TYPES tt_uuid_range        TYPE RANGE OF sysuuid_x16.
     TYPES tt_state             TYPE STANDARD TABLE OF zif_prc_process=>ty_state WITH EMPTY KEY.
     TYPES: BEGIN OF ty_process,
-             class_name  TYPE zprc_process_impl_class,
-             transitions TYPE zif_prc_process=>tt_transition,
+             class_name   TYPE zprc_process_impl_class,
+             transitions  TYPE zif_prc_process=>tt_transition,
+             "! The class is loadable, but does not return its process name
+             without_name TYPE abap_bool,
            END OF ty_process.
 
     DATA m_timestamp  TYPE timestampl.
     DATA m_user       TYPE abp_creation_user.
-    "! Transitions per process class, filled once per class name
+    "! What the writer needs of the process classes, read once per class name
     DATA mt_processes TYPE HASHED TABLE OF ty_process WITH UNIQUE KEY class_name.
 
     METHODS save_processed_message IMPORTING i_create TYPE zif_prc_db_writer=>ty_create-processedmessage
@@ -39,8 +41,15 @@ CLASS zcl_prc_db_writer DEFINITION PUBLIC FINAL CREATE PRIVATE.
                                               i_new_steps               TYPE zif_prc_db_writer=>ty_create-processedstep
                                     RETURNING VALUE(r_processed_object) TYPE zprc_proc_object.
 
-    METHODS get_transitions IMPORTING i_class_name         TYPE zprc_process_impl_class
-                            RETURNING VALUE(r_transitions) TYPE zif_prc_process=>tt_transition.
+    "! The process class; initial transitions if it cannot be loaded.
+    METHODS get_process IMPORTING i_class_name     TYPE zprc_process_impl_class
+                        RETURNING VALUE(r_process) TYPE ty_process.
+
+    "! Warning ZPRC_PROCESS_MESSAGE/033 for each new object whose process class does not
+    "! return its process name. A message of the object without a step: it is no header and
+    "! belongs to no step, so it has no effect on the result of the object.
+    METHODS warnings_without_name IMPORTING i_created         TYPE tt_processed_object
+                                  RETURNING VALUE(r_messages) TYPE tt_processed_message.
 
     "! Severity code as used for criticality: E 1, W 2, S 3, I 5. A and X count as error.
     METHODS get_severity_code IMPORTING i_severity    TYPE zprc_message_severity
@@ -153,6 +162,9 @@ CLASS zcl_prc_db_writer IMPLEMENTATION.
                                                                  local_last_changed_at = m_timestamp ) ) ) ).
     INSERT zprc_proc_object FROM TABLE @created.
 
+    DATA(warnings) = warnings_without_name( created ).
+    INSERT zprc_proc_msg FROM TABLE @warnings.
+
     DATA(updated) = VALUE tt_processed_object(
         FOR u IN i_update
         LET row = CORRESPONDING zprc_proc_object( u MAPPING FROM ENTITY ) IN
@@ -176,7 +188,7 @@ CLASS zcl_prc_db_writer IMPLEMENTATION.
 
     " Every process has at least one transition; none means the process class cannot be
     " loaded (e.g. syntax error, see ZCL_PRC_PROCESS_LOADER): keep the previous step total
-    DATA(lt_transitions) = get_transitions( i_processed_object-factory_class_name ).
+    DATA(lt_transitions) = get_process( i_processed_object-factory_class_name )-transitions.
     IF lt_transitions IS INITIAL.
       RETURN.
     ENDIF.
@@ -191,18 +203,42 @@ CLASS zcl_prc_db_writer IMPLEMENTATION.
   ENDMETHOD.
 
 
-  METHOD get_transitions.
+  METHOD get_process.
     ASSIGN mt_processes[ class_name = i_class_name ] TO FIELD-SYMBOL(<process>).
     IF sy-subrc <> 0.
       " Via the loader: a syntax error in the process class must not abort the session
       " (the writer runs in the main session of the engine and in the creating session).
       " Not loadable: no transitions - the caller keeps the previous step total.
       DATA(process) = zcl_prc_process_loader=>get_process( i_class_name ).
-      INSERT VALUE #( class_name  = i_class_name
-                      transitions = COND #( WHEN process IS BOUND THEN process->get_transitions( ) ) )
-             INTO TABLE mt_processes ASSIGNING <process>.
+      DATA(new_process) = VALUE ty_process( class_name = i_class_name ).
+      IF process IS BOUND.
+        new_process-transitions  = process->get_transitions( ).
+        new_process-without_name = xsdbool( process->get_process_name( ) IS INITIAL ).
+      ENDIF.
+      INSERT new_process INTO TABLE mt_processes ASSIGNING <process>.
     ENDIF.
-    r_transitions = <process>-transitions.
+    r_process = <process>.
+  ENDMETHOD.
+
+
+  METHOD warnings_without_name.
+    LOOP AT i_created INTO DATA(object).
+      IF get_process( object-factory_class_name )-without_name = abap_false.
+        CONTINUE.
+      ENDIF.
+      " Process class &1 returns no process name: implement GET_PROCESS_NAME
+      MESSAGE w033(zprc_process_message) WITH object-factory_class_name INTO DATA(text).
+      INSERT VALUE #( uuid                  = xco_cp=>uuid( )->value
+                      processed_object_uuid = object-uuid
+                      message_text          = text
+                      msgid                 = sy-msgid
+                      msgno                 = sy-msgno
+                      msgty                 = sy-msgty
+                      msgv1                 = sy-msgv1
+                      message_severity_code = get_severity_code( sy-msgty )
+                      created_by            = m_user
+                      created_at            = m_timestamp ) INTO TABLE r_messages.
+    ENDLOOP.
   ENDMETHOD.
 
 

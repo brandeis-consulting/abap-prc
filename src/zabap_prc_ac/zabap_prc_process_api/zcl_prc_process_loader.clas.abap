@@ -29,14 +29,15 @@ CLASS zcl_prc_process_loader DEFINITION
       EXPORTING e_error          TYPE symsg
       RETURNING VALUE(r_process) TYPE REF TO zif_prc_process.
 
-    "! Checks that a process class belongs to a process: its public constant
-    "! CO_PROCESS_NAME is the process name. A data check of every way to create processed
-    "! objects (BO action, processing API, run job), not an authorization check.
+    "! Checks that a process class belongs to a process (ZIF_PRC_PROCESS~GET_PROCESS_NAME).
+    "! A data check of every way to create processed objects (BO action, processing API,
+    "! run job), not an authorization check. A class without a name is not rejected:
+    "! ZCL_PRC_DB_WRITER adds a warning to its new objects.
     "!
     "! @parameter i_class_name   | Process class (factory class name of the processed object).
     "! @parameter i_process_name | Name of the process.
-    "! @parameter r_error        | ZPRC_PROCESS_MESSAGE/032 or 033; initial if they match, and
-    "!                             for a class that cannot be loaded (see GET_PROCESS).
+    "! @parameter r_error        | ZPRC_PROCESS_MESSAGE/032; initial if they match, and for a
+    "!                             class without a name or that cannot be loaded (GET_PROCESS).
     CLASS-METHODS check_process_name
       IMPORTING i_class_name   TYPE csequence
                 i_process_name TYPE csequence
@@ -45,10 +46,8 @@ CLASS zcl_prc_process_loader DEFINITION
   PROTECTED SECTION.
   PRIVATE SECTION.
     TYPES: BEGIN OF ty_check,
-             class_name   TYPE string,
-             error        TYPE symsg,
-             "! Value of the constant CO_PROCESS_NAME; initial if the class has none
-             process_name TYPE string,
+             class_name TYPE string,
+             error      TYPE symsg,
            END OF ty_check.
 
     "! Checked classes of this session: initial ERROR = loadable
@@ -62,11 +61,6 @@ CLASS zcl_prc_process_loader DEFINITION
     CLASS-METHODS check
       IMPORTING i_class_name   TYPE string
       RETURNING VALUE(r_check) TYPE ty_check.
-
-    CLASS-METHODS read_process_name
-      IMPORTING i_class               TYPE REF TO cl_abap_classdescr
-                i_class_name          TYPE string
-      RETURNING VALUE(r_process_name) TYPE string.
 
     CLASS-METHODS error_message
       IMPORTING i_class_name   TYPE string
@@ -98,24 +92,19 @@ CLASS zcl_prc_process_loader IMPLEMENTATION.
 
 
   METHOD check_process_name.
-    DATA(ls_check) = get_check( i_class_name ).
-    IF ls_check-error IS NOT INITIAL.
+    DATA(process) = get_process( i_class_name ).
+    IF process IS NOT BOUND.
       RETURN.
     ENDIF.
 
-    IF ls_check-process_name IS INITIAL.
-      " Process class &1 needs a public constant CO_PROCESS_NAME
-      r_error = VALUE #( msgty = 'E'
-                         msgid = 'ZPRC_PROCESS_MESSAGE'
-                         msgno = '033'
-                         msgv1 = ls_check-class_name ).
-    ELSEIF ls_check-process_name <> i_process_name.
+    DATA(process_name) = process->get_process_name( ).
+    IF process_name IS NOT INITIAL AND process_name <> i_process_name.
       " Process class &1 belongs to process '&2', not to process '&3'
       r_error = VALUE #( msgty = 'E'
                          msgid = 'ZPRC_PROCESS_MESSAGE'
                          msgno = '032'
-                         msgv1 = ls_check-class_name
-                         msgv2 = ls_check-process_name
+                         msgv1 = get_check( i_class_name )-class_name
+                         msgv2 = process_name
                          msgv3 = i_process_name ).
     ENDIF.
   ENDMETHOD.
@@ -154,16 +143,11 @@ CLASS zcl_prc_process_loader IMPLEMENTATION.
           RETURN.
         ENDIF.
 
-        DATA(lo_class) = CAST cl_abap_classdescr( lo_descr ).
-        DATA(lt_interfaces) = lo_class->interfaces.
+        DATA(lt_interfaces) = CAST cl_abap_classdescr( lo_descr )->interfaces.
         IF NOT line_exists( lt_interfaces[ name = 'ZIF_PRC_PROCESS' ] ).
           r_check-error = error_message( i_class_name = i_class_name
                                          i_reason     = `ZIF_PRC_PROCESS is not implemented` ).
-          RETURN.
         ENDIF.
-
-        r_check-process_name = read_process_name( i_class      = lo_class
-                                                  i_class_name = i_class_name ).
 
       CATCH cx_sy_rtti_syntax_error cx_sy_rtti_type_not_released INTO DATA(lx_rtti).
         " The class pool has a syntax error (also in a local transition handler), or the class
@@ -171,23 +155,6 @@ CLASS zcl_prc_process_loader IMPLEMENTATION.
         r_check-error = error_message( i_class_name = i_class_name
                                        i_reason     = lx_rtti->get_text( ) ).
     ENDTRY.
-  ENDMETHOD.
-
-
-  METHOD read_process_name.
-    DATA(lt_attributes) = i_class->attributes.
-    DATA(ls_attribute) = VALUE #( lt_attributes[ name = 'CO_PROCESS_NAME' ] OPTIONAL ).
-    IF    ls_attribute-is_constant = abap_false
-       OR ls_attribute-visibility <> cl_abap_objectdescr=>public
-       OR (     ls_attribute-type_kind <> cl_abap_typedescr=>typekind_char
-            AND ls_attribute-type_kind <> cl_abap_typedescr=>typekind_string ).
-      RETURN.
-    ENDIF.
-
-    ASSIGN (i_class_name)=>('CO_PROCESS_NAME') TO FIELD-SYMBOL(<lv_process_name>).
-    IF sy-subrc = 0.
-      r_process_name = <lv_process_name>.
-    ENDIF.
   ENDMETHOD.
 
 

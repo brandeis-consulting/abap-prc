@@ -167,7 +167,7 @@ CLASS lhc_ProcessedObject IMPLEMENTATION.
       ENDIF.
       IF ls_error IS NOT INITIAL.
         APPEND VALUE #( %cid = key-%cid ) TO failed-processedobject.
-        " Process class &1 cannot be loaded / belongs to another process / has no process name
+        " Process class &1 cannot be loaded / belongs to another process
         APPEND VALUE #( %cid = key-%cid
                         %msg = new_message( id       = ls_error-msgid
                                             number   = ls_error-msgno

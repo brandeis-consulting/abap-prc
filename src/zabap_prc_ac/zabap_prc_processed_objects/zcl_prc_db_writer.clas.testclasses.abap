@@ -16,6 +16,8 @@ CLASS ltc_db_writer DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SH
     CONSTANTS looping   TYPE zprc_process_impl_class VALUE 'LTD_LOOPING'.
     " START -> START (findings) | FINISHED: a consistency check, longest path 1
     CONSTANTS checking  TYPE zprc_process_impl_class VALUE 'LTD_CHECKING'.
+    " START -> FINISHED, the class does not return its process name
+    CONSTANTS nameless  TYPE zprc_process_impl_class VALUE 'LTD_NAMELESS'.
 
     TYPES: BEGIN OF ty_code,
              msgty                 TYPE zprc_message_severity,
@@ -31,6 +33,7 @@ CLASS ltc_db_writer DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SH
     METHODS setup.
 
     METHODS create_fills_admin_fields      FOR TESTING RAISING cx_static_check.
+    METHODS warning_without_process_name   FOR TESTING RAISING cx_static_check.
     METHODS severity_codes                 FOR TESTING RAISING cx_static_check.
     METHODS step_total_after_first_step    FOR TESTING RAISING cx_static_check.
     METHODS step_total_when_finished       FOR TESTING RAISING cx_static_check.
@@ -76,7 +79,10 @@ CLASS ltc_db_writer IMPLEMENTATION.
                                  ( start_state = 'A'     end_state = 'FINISHED' ) ) )
         ( class_name  = checking
           transitions = VALUE #( ( start_state = 'START' end_state = 'START' )
-                                 ( start_state = 'START' end_state = 'FINISHED' ) ) ) ).
+                                 ( start_state = 'START' end_state = 'FINISHED' ) ) )
+        ( class_name   = nameless
+          transitions  = VALUE #( ( start_state = 'START' end_state = 'FINISHED' ) )
+          without_name = abap_true ) ).
     cut = writer.
   ENDMETHOD.
 
@@ -108,6 +114,31 @@ CLASS ltc_db_writer IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = cl_abap_context_info=>get_user_technical_name( ) act = object-created_by ).
     cl_abap_unit_assert=>assert_equals( exp = object-created_at act = object-local_last_changed_at ).
     cl_abap_unit_assert=>assert_equals( exp = 3 act = object-step_total ).
+  ENDMETHOD.
+
+  METHOD warning_without_process_name.
+    " Only the object of the class without a name gets the warning, and only when it is created
+    CONSTANTS o2 TYPE sysuuid_x16 VALUE '00000000000000000000000000000002'.
+    cut->save( i_create = VALUE #( processedobject = VALUE #(
+        ( UUID = o1 ProcessName = 'P' FactoryClassName = nameless  State = 'START' )
+        ( UUID = o2 ProcessName = 'P' FactoryClassName = branching State = 'START' ) ) ) ).
+    cut->save( i_update = VALUE #( processedobject = VALUE #(
+        ( UUID = o1 ProcessName = 'P' FactoryClassName = nameless  State = 'START' ) ) ) ).
+
+    " All rows of the test double table
+    DATA messages TYPE STANDARD TABLE OF zprc_proc_msg WITH EMPTY KEY.
+    SELECT * FROM zprc_proc_msg INTO TABLE @messages.           "#EC CI_NOWHERE
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( messages ) ).
+    DATA(message) = messages[ 1 ].
+    cl_abap_unit_assert=>assert_equals( exp = o1                     act = message-processed_object_uuid ).
+    cl_abap_unit_assert=>assert_equals( exp = 'ZPRC_PROCESS_MESSAGE' act = message-msgid ).
+    cl_abap_unit_assert=>assert_equals( exp = '033'                  act = message-msgno ).
+    cl_abap_unit_assert=>assert_equals( exp = 'W'                    act = message-msgty ).
+    cl_abap_unit_assert=>assert_equals( exp = nameless               act = message-msgv1 ).
+    cl_abap_unit_assert=>assert_equals( exp = 2                      act = message-message_severity_code ).
+    cl_abap_unit_assert=>assert_initial( act = message-processed_step_uuid msg = 'No step' ).
+    cl_abap_unit_assert=>assert_initial( act = message-is_header msg = 'No header' ).
+    cl_abap_unit_assert=>assert_not_initial( message-created_at ).
   ENDMETHOD.
 
   METHOD severity_codes.
