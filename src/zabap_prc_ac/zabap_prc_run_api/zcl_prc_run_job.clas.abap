@@ -156,6 +156,14 @@ CLASS zcl_prc_run_job DEFINITION
     "!
     "! @parameter i_reason | Reason of the abort; initial when the run has finished.
     METHODS _write_job_log IMPORTING i_reason TYPE symsg OPTIONAL.
+    "! A run passed in P_UUID has to belong to the application of the job. Otherwise
+    "! the job is aborted without changing that run: the reason goes to the
+    "! application log only. A run that does not exist fails in _INITIALIZE_RUN.
+    "!
+    "! @parameter it_parameters    | Parameters of the job.
+    "! @raising   cx_apj_rt_content | Run of another application (ABORT_RUN).
+    METHODS _check_run IMPORTING it_parameters TYPE zif_prc_processing_engine=>tt_parameters
+                       RAISING   cx_apj_rt_content.
     "! The user of the job needs ZPRC_RUN 01 for the application - the same check as
     "! initiateRun of the run app, so a job template started directly in Application
     "! Jobs is no way around it. Otherwise the run is aborted before anything is
@@ -179,6 +187,8 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
 
   METHOD _execute.
     _initialize_parameter_values( it_parameters ).
+    " First: the check of the authorization marks the run in P_UUID as aborted
+    _check_run( it_parameters ).
     _check_authorization( it_parameters ).
     _initialize_run( it_parameters ).
     _check_simulation( ).
@@ -586,6 +596,23 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
       CATCH cx_bali_runtime ##NO_HANDLER.
         " The run and the logs of its packages are complete without the job log
     ENDTRY.
+  ENDMETHOD.
+  METHOD _check_run.
+    READ TABLE it_parameters INTO DATA(uuid_parameter) WITH KEY selname = zif_prc_run=>co_parameter-p_uuid.
+    IF sy-subrc <> 0 OR uuid_parameter-low IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    DATA(run_uuid) = CONV sysuuid_x16( uuid_parameter-low ).
+    SELECT SINGLE FROM ZI_PRC_Run WITH PRIVILEGED ACCESS
+      FIELDS ApplicationName
+      WHERE UUID = @run_uuid
+      INTO @DATA(application_name).
+    IF sy-subrc = 0 AND application_name <> get_application_name( ).
+      " MV_CURRENT_RUN_UUID stays initial, so ABORT_RUN does not change the run
+      " Run &1 does not belong to application &2
+      abort_run( _message( i_number = '015' i_v1 = run_uuid i_v2 = get_application_name( ) ) ).
+    ENDIF.
   ENDMETHOD.
   METHOD _check_authorization.
     IF zcl_prc_auth_run=>is_authorized( i_application_name = get_application_name( )

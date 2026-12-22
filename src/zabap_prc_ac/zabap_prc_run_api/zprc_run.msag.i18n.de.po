@@ -29,6 +29,10 @@ msgstr "Parameter &1 ist in Job &2 nicht definiert"
 msgid "Run &1 aborted, see the application log for details"
 msgstr "Lauf &1 abgebrochen, Details siehe Anwendungsprotokoll"
 
+#: MESS/ZPRC_RUN 015/TEXT, maxlen=73
+msgid "Run &1 does not belong to application &2"
+msgstr "Lauf &1 gehört nicht zur Anwendung &2"
+
 #: MESS/ZPRC_RUN 013/TEXT, maxlen=73
 msgid "Run &1 finished"
 msgstr "Run &1 beendet"
