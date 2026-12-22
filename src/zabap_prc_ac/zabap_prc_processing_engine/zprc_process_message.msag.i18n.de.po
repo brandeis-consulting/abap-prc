@@ -9,6 +9,10 @@ msgstr ""
 msgid "&1 of &2 objects not resumed (no authorization or locked)"
 msgstr "&1 von &2 Objekten nicht fortgesetzt (keine Berechtigung oder gesperrt)"
 
+#: MESS/ZPRC_PROCESS_MESSAGE030/TEXT, maxlen=73
+msgid "Changes of this step were rolled back"
+msgstr "Änderungen dieses Schritts wurden zurückgerollt"
+
 #: MESS/ZPRC_PROCESS_MESSAGE029/TEXT, maxlen=73
 msgid "Ending with an error needs the states START and FINISHED only (&1)"
 msgstr "Ende mit Fehler nur für Prozesse mit START und FINISHED (&1)"

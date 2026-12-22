@@ -35,6 +35,8 @@
 "! (ZIF_PRC_PROCESS=>TY_TRANSITION) may end in FINISHED with findings. It is
 "! treated like a simulation: the changes are rolled back, the step is saved
 "! with the last error as header, the object is FINISHED without retry data.
+"! Its last message is the information ZPRC_PROCESS_MESSAGE/030, so nobody takes
+"! the messages about the changes for saved ones. In a simulation 028 says it.
 CLASS zcl_prc_step_3_result DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -124,11 +126,18 @@ CLASS zcl_prc_step_3_result IMPLEMENTATION.
                                    i_end_state       = r_state-State
                                    i_message_handler = i_message_handler ).
 
+    DATA(ends_with_error) = xsdbool( findings = abap_true AND r_state-State <> i_state-State ).
+
     " Simulation or end with an error: only the step is saved, never the changes of the transition
-    IF i_state-Simulation = abap_true
-       OR ( findings = abap_true AND r_state-State <> i_state-State ).
+    IF i_state-Simulation = abap_true OR ends_with_error = abap_true.
       ROLLBACK ENTITIES.
       ROLLBACK WORK.
+    ENDIF.
+
+    IF ends_with_error = abap_true AND i_state-Simulation = abap_false.
+      " Changes of this step were rolled back
+      MESSAGE i030(zprc_process_message) INTO DATA(rolled_back) ##NEEDED.
+      i_message_handler->add_message_from_sy( ).
     ENDIF.
 
     IF findings = abap_true.
