@@ -1,0 +1,10 @@
+#, fuzzy
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: DEVC/PACKAGE/CTEXT, maxlen=60
+msgid "ABAP-PRC: Run BO - lists filtered in the view (2023)"
+msgstr "ABAP-PRC: Lauf-BO - Listen im View gefiltert (2023)"

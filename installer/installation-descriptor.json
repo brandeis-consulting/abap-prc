@@ -7,6 +7,9 @@
     "standardAbap": "ZABAP_PRC_FIORI_AUTH_NAC"
   },
   "packages": [
+    { "name": "ZABAP_PRC_AC", "parent": "ZABAP_PROCESSING_CENTER", "languageVersion": "abapCloud", "description": "ABAP-PRC: Core - ABAP Cloud" },
+    { "name": "ZABAP_PRC_RUN_APP_2023", "parent": "ZABAP_PRC_AC", "languageVersion": "abapCloud", "stacks": ["2023"], "description": "ABAP-PRC: Run BO - lists filtered in the view (2023)" },
+    { "name": "ZABAP_PRC_RUN_APP_2025", "parent": "ZABAP_PRC_AC", "languageVersion": "abapCloud", "stacks": ["2025", "2026"], "description": "ABAP-PRC: Run BO - lists filtered at runtime (from 2025)" },
     { "name": "ZABAP_PRC_NAC", "parent": "ZABAP_PROCESSING_CENTER", "languageVersion": "standardAbap", "description": "ABAP-PRC: Core - Standard ABAP (on-premise only)" },
     { "name": "ZABAP_PRC_TEST_NAC", "parent": "ZABAP_PROCESSING_CENTER_TEST", "languageVersion": "standardAbap", "description": "ABAP-PRC Test: Standard ABAP (on-premise only)" },
     { "name": "ZABAP_PRC_DEMO_NAC", "parent": "ZABAP_PROCESSING_CENTER_DEMO", "languageVersion": "standardAbap", "description": "ABAP-PRC Demo: Standard ABAP (on-premise only)" },
