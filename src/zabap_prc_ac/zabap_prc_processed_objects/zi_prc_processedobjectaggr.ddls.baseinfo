@@ -2,6 +2,9 @@
   "BASEINFO": {
     "FROM": [
       "ZR_PRC_PROCESSEDSTEP"
+    ],
+    "ASSOCIATED": [
+      "ZI_PRC_PROCESSEDOBJECT"
     ]
   }
 }
