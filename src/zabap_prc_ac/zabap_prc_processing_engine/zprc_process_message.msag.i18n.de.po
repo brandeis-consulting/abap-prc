@@ -61,6 +61,10 @@ msgstr "Prozessklasse &1 erlaubt keine Simulation; nichts wurde verarbeitet"
 msgid "Process class &1 has no transition handler for state &2"
 msgstr "Prozessklasse &1 hat keinen Transition-Handler für Zustand &2"
 
+#: MESS/ZPRC_PROCESS_MESSAGE035/TEXT, maxlen=73
+msgid "Process class &1 is not released for ABAP Cloud: release it with C1"
+msgstr "Prozessklasse &1 ist nicht für ABAP Cloud freigegeben: mit C1 freigeben"
+
 #: MESS/ZPRC_PROCESS_MESSAGE008/TEXT, maxlen=73
 msgid "Process class &1 needs a proposed end state after state &2"
 msgstr "Prozessklasse &1 benötigt einen vorgeschlagenen Endzustand nach &2"

@@ -3,7 +3,8 @@
 "! Deletes completed data after a retention period (default 28 days):
 "! <ul>
 "! <li>Processed objects without run have a life cycle of their own: deleted when
-"!     FINISHED and last changed before the retention period.</li>
+"!     FINISHED and last changed before the retention period. The same holds for
+"!     objects whose run does not exist anymore.</li>
 "! <li>Processed objects of a run belong to the run (composition): they are deleted
 "!     with the run only. A run is deleted when it ended (finished or aborted), all
 "!     its objects are FINISHED and the latest of its job end and of all changes of
@@ -14,6 +15,7 @@
 "! of processes with ZPRC_PROC activity 06, runs of applications with ZPRC_RUN
 "! activity 06 whose objects all belong to such processes.
 "! Application logs are not deleted here: they get an expiry date when created.
+"! The job writes the numbers of objects and runs to its job log, also when simulating.
 CLASS zcl_prc_cleanup_job DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -51,6 +53,19 @@ CLASS zcl_prc_cleanup_job DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PROTECTED SECTION.
   PRIVATE SECTION.
     TYPES tt_uuid_range TYPE RANGE OF sysuuid_x16.
+
+    "! Data last changed before this time (UTC) is older than the retention period
+    METHODS _threshold IMPORTING i_days             TYPE i
+                       RETURNING VALUE(r_threshold) TYPE timestampl.
+
+    "! Result of the job as message
+    METHODS _result_message IMPORTING i_days           TYPE i
+                                      i_simulate       TYPE abap_bool
+                                      i_result         TYPE ty_result
+                            RETURNING VALUE(r_message) TYPE symsg.
+
+    "! Writes the message to the application log assigned to the job
+    METHODS _write_job_log IMPORTING i_message TYPE symsg.
 
     "! Restricts the selected process names to the processes the user may delete
     "! (ZPRC_PROC, ZPRCNAME, activity 06). If none is authorized, the result is a
@@ -106,15 +121,59 @@ CLASS zcl_prc_cleanup_job IMPLEMENTATION.
       ENDCASE.
     ENDLOOP.
 
-    cleanup( i_days = lv_days i_process_names = lt_names i_simulate = lv_simulate ).
+    DATA(ls_result) = cleanup( i_days = lv_days i_process_names = lt_names i_simulate = lv_simulate ).
+    _write_job_log( _result_message( i_days     = lv_days
+                                     i_simulate = lv_simulate
+                                     i_result   = ls_result ) ).
+  ENDMETHOD.
+
+
+  METHOD _threshold.
+    GET TIME STAMP FIELD DATA(lv_now_short).
+    r_threshold = cl_abap_tstmp=>subtractsecs( tstmp = CONV timestampl( lv_now_short )
+                                               secs  = i_days * 86400 ).
+  ENDMETHOD.
+
+
+  METHOD _result_message.
+    CONVERT TIME STAMP _threshold( i_days ) TIME ZONE 'UTC' INTO DATE DATA(lv_date).
+    " 018 Last change before &1 (&2 days): &3 objects and &4 runs deleted
+    " 019 Simulation, last change before &1 (&2 days): &3 objects, &4 runs
+    r_message = VALUE #( msgid = 'ZPRC_RUN'
+                         msgno = COND #( WHEN i_simulate = abap_true THEN '019' ELSE '018' )
+                         msgv1 = |{ lv_date DATE = USER }|
+                         msgv2 = |{ i_days }|
+                         msgv3 = |{ i_result-objects }|
+                         msgv4 = |{ i_result-runs }| ).
+  ENDMETHOD.
+
+
+  METHOD _write_job_log.
+    TRY.
+        DATA(lv_expiry) = CONV d( cl_abap_context_info=>get_system_date( ) + co_default_days ).
+        DATA(lo_log) = cl_bali_log=>create_with_header(
+                           cl_bali_header_setter=>create( object      = zcl_prc_step_log=>co_log_object
+                                                          subobject   = zcl_prc_step_log=>co_log_subobject
+                                                          external_id = 'ZCL_PRC_CLEANUP_JOB'
+                             )->set_expiry( expiry_date       = lv_expiry
+                                            keep_until_expiry = abap_true ) ).
+        lo_log->add_item( cl_bali_message_setter=>create( severity   = if_bali_constants=>c_severity_status
+                                                          id         = i_message-msgid
+                                                          number     = i_message-msgno
+                                                          variable_1 = i_message-msgv1
+                                                          variable_2 = i_message-msgv2
+                                                          variable_3 = i_message-msgv3
+                                                          variable_4 = i_message-msgv4 ) ).
+        cl_bali_log_db=>get_instance( )->save_log_2nd_db_connection( log                        = lo_log
+                                                                     assign_to_current_appl_job = abap_true ).
+      CATCH cx_bali_runtime ##NO_HANDLER.
+        " The data is deleted, only the message is missing
+    ENDTRY.
   ENDMETHOD.
 
 
   METHOD cleanup.
-    GET TIME STAMP FIELD DATA(lv_now_short).
-    DATA lv_threshold TYPE timestampl.
-    lv_threshold = cl_abap_tstmp=>subtractsecs( tstmp = CONV timestampl( lv_now_short )
-                                                secs  = i_days * 86400 ).
+    DATA(lv_threshold) = _threshold( i_days ).
 
     " The check is here and not in EXECUTE, because CLEANUP is public: every caller
     " only deletes what the user is authorized for
@@ -138,9 +197,10 @@ CLASS zcl_prc_cleanup_job IMPLEMENTATION.
       ENDIF.
     ENDIF.
 
-    " 2. Objects without run: life cycle of their own
+    " 2. Objects without run: life cycle of their own. NOT IN covers both cases: no run
+    "    (initial UUID) and a run that does not exist anymore
     SELECT COUNT(*) FROM zprc_proc_object
-      WHERE run_uuid        IS INITIAL
+      WHERE run_uuid        NOT IN ( SELECT uuid FROM zprc_run )
         AND state           = @zif_prc_process=>co_finished
         AND last_changed_at < @lv_threshold
         AND process_name    IN @lt_names
@@ -148,13 +208,13 @@ CLASS zcl_prc_cleanup_job IMPLEMENTATION.
     r_result-objects += lv_objects.
     IF lv_objects > 0 AND i_simulate = abap_false.
       DELETE FROM zprc_proc_msg WHERE processed_object_uuid IN
-        ( SELECT uuid FROM zprc_proc_object WHERE run_uuid IS INITIAL AND state = @zif_prc_process=>co_finished
+        ( SELECT uuid FROM zprc_proc_object WHERE run_uuid NOT IN ( SELECT uuid FROM zprc_run ) AND state = @zif_prc_process=>co_finished
                                               AND last_changed_at < @lv_threshold AND process_name IN @lt_names ).
       DELETE FROM zprc_proc_step WHERE processed_object_uuid IN
-        ( SELECT uuid FROM zprc_proc_object WHERE run_uuid IS INITIAL AND state = @zif_prc_process=>co_finished
+        ( SELECT uuid FROM zprc_proc_object WHERE run_uuid NOT IN ( SELECT uuid FROM zprc_run ) AND state = @zif_prc_process=>co_finished
                                               AND last_changed_at < @lv_threshold AND process_name IN @lt_names ).
       DELETE FROM zprc_proc_object
-        WHERE run_uuid        IS INITIAL
+        WHERE run_uuid        NOT IN ( SELECT uuid FROM zprc_run )
           AND state           = @zif_prc_process=>co_finished
           AND last_changed_at < @lv_threshold
           AND process_name    IN @lt_names.

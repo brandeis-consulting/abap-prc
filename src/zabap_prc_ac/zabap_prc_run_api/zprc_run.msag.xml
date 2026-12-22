@@ -98,6 +98,30 @@
      <MSGNR>015</MSGNR>
      <TEXT>Run &amp;1 does not belong to application &amp;2</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_RUN</ARBGB>
+     <MSGNR>016</MSGNR>
+     <TEXT>Nothing selected, nothing to do</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_RUN</ARBGB>
+     <MSGNR>017</MSGNR>
+     <TEXT>Operator &amp;1 of select option &amp;2 is not supported</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_RUN</ARBGB>
+     <MSGNR>018</MSGNR>
+     <TEXT>Last change before &amp;1 (&amp;2 days): &amp;3 objects and &amp;4 runs deleted</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_RUN</ARBGB>
+     <MSGNR>019</MSGNR>
+     <TEXT>Simulation, last change before &amp;1 (&amp;2 days): &amp;3 objects, &amp;4 runs</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>
