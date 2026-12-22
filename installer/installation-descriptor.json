@@ -136,6 +136,10 @@
       "su24": { "object": "SAJC", "name": "ZAJC_PRC_DEMO_ADJUST_RUN", "authorizations": [
           { "object": "S_START", "okflag": "X" },
           { "object": "ZPRC_RUN", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["01"]},{"field": "ZPRCRUNAPP", "values": ["DEMO_RATE_ADJUSTMENT"]}] } ] } },
+    { "jobCatalog": "ZAJC_PRC_DEMO_BILLING_RUN",
+      "su24": { "object": "SAJC", "name": "ZAJC_PRC_DEMO_BILLING_RUN", "authorizations": [
+          { "object": "S_START", "okflag": "X" },
+          { "object": "ZPRC_RUN", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["01"]},{"field": "ZPRCRUNAPP", "values": ["DEMO_BILLING_RUN"]}] } ] } },
     { "jobCatalog": "ZAJC_PRC_TEST_NAC_RUN_JOB",
       "su24": { "object": "SAJC", "name": "ZAJC_PRC_TEST_NAC_RUN_JOB", "authorizations": [
           { "object": "S_START", "okflag": "X" },
