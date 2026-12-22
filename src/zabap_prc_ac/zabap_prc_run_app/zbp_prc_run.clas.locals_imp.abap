@@ -186,7 +186,7 @@ CLASS lhc_Run IMPLEMENTATION.
                       WHEN i_control-JobEnd           = if_abap_behv=>mk-on THEN `JobEnd`
                       WHEN i_control-JobID            = if_abap_behv=>mk-on THEN `JobID`
                       WHEN i_control-JobCount         = if_abap_behv=>mk-on THEN `JobCount`
-                      WHEN i_control-Simulation       = if_abap_behv=>mk-on THEN `Simulation`
+                      WHEN i_control-Simulation       = if_abap_behv=>mk-on THEN `Simulation` ##NO_TEXT
                       WHEN i_control-TotalNumber      = if_abap_behv=>mk-on THEN `TotalNumber`
                       WHEN i_control-MessageClass     = if_abap_behv=>mk-on THEN `MessageClass`
                       WHEN i_control-MessageNumber    = if_abap_behv=>mk-on THEN `MessageNumber`

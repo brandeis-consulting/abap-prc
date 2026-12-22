@@ -206,7 +206,7 @@ CLASS lhc_ProcessedObject IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD _get_engine_field.
-    r_field = COND #( WHEN i_control-State                       = if_abap_behv=>mk-on THEN `State`
+    r_field = COND #( WHEN i_control-State                       = if_abap_behv=>mk-on THEN `State` ##NO_TEXT
                       WHEN i_control-PayloadJson                 = if_abap_behv=>mk-on THEN `PayloadJson`
                       WHEN i_control-MailAddress                 = if_abap_behv=>mk-on THEN `MailAddress`
                       WHEN i_control-RetryCount                  = if_abap_behv=>mk-on THEN `RetryCount`
