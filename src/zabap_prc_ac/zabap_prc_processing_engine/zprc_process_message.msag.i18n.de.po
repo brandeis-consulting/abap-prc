@@ -9,6 +9,10 @@ msgstr ""
 msgid "&1 of &2 objects not resumed (no authorization or locked)"
 msgstr "&1 von &2 Objekten nicht fortgesetzt (keine Berechtigung oder gesperrt)"
 
+#: MESS/ZPRC_PROCESS_MESSAGE029/TEXT, maxlen=73
+msgid "Ending with an error needs the states START and FINISHED only (&1)"
+msgstr "Ende mit Fehler nur für Prozesse mit START und FINISHED (&1)"
+
 #: MESS/ZPRC_PROCESS_MESSAGE014/TEXT, maxlen=73
 msgid "Error analysis: &1&2&3&4"
 msgstr "Fehleranalyse: &1&2&3&4"
@@ -108,7 +112,3 @@ msgstr "Übergang &1 -> &2 endet mit Befunden; nur &1 -> &1 ist erlaubt"
 #: MESS/ZPRC_PROCESS_MESSAGE006/TEXT, maxlen=73
 msgid "Transition from &1 to &2 is not defined in process class &3"
 msgstr "Übergang von &1 nach &2 ist in Prozessklasse &3 nicht definiert"
-
-#: MESS/ZPRC_PROCESS_MESSAGE029/TEXT, maxlen=73
-msgid "Ending with an error needs the states START and FINISHED only (&1)"
-msgstr "Ende mit Fehler nur für Prozesse mit START und FINISHED (&1)"
