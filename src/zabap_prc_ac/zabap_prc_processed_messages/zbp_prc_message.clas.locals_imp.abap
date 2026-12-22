@@ -28,6 +28,7 @@ CLASS lhc_Message DEFINITION INHERITING FROM cl_abap_behavior_handler.
              uuid  TYPE sysuuid_x16,
            END OF ty_object_of_group,
            tt_objects_of_group TYPE STANDARD TABLE OF ty_object_of_group WITH EMPTY KEY.
+    TYPES tt_uuids TYPE STANDARD TABLE OF sysuuid_x16 WITH EMPTY KEY.
 
     METHODS get_instance_features FOR INSTANCE FEATURES
       IMPORTING keys REQUEST requested_features FOR Message RESULT result.
@@ -81,11 +82,16 @@ CLASS lhc_Message IMPLEMENTATION.
   METHOD resumeProcessing.
     DATA(objects) = objects_of_groups( CORRESPONDING #( keys ) ).
 
+    " An object with several errors is in several groups: resumed once
+    DATA(uuids) = VALUE tt_uuids( FOR o IN objects ( o-uuid ) ).
+    SORT uuids BY table_line.
+    DELETE ADJACENT DUPLICATES FROM uuids COMPARING table_line.
+
     " Not privileged: the authorization of the processed object BO applies per object
     MODIFY ENTITIES OF zr_prc_processedobjecttp
       ENTITY ProcessedObject
         EXECUTE resumeProcessing
-        FROM VALUE #( FOR o IN objects ( %key-UUID = o-uuid ) )
+        FROM VALUE #( FOR uuid IN uuids ( %key-UUID = uuid ) )
       FAILED DATA(exec_failed)
       REPORTED DATA(exec_reported) ##NEEDED.
 
@@ -141,7 +147,7 @@ CLASS lhc_Message IMPLEMENTATION.
       LINK DATA(links).
 
     LOOP AT links INTO DATA(link).
-      DATA(object) = objects[ StepUUID = link-target-StepUUID ].
+      DATA(object) = objects[ KEY id %tky = link-target-%tky ].
       IF object-EndState <> zif_prc_process=>co_finished.
         APPEND VALUE #( group = CORRESPONDING #( link-source )
                         uuid  = object-ProcessedObjectUUID )

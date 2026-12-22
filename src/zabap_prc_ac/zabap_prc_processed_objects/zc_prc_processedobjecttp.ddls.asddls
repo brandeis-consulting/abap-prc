@@ -41,6 +41,19 @@ define root view entity ZC_PRC_ProcessedObjectTP
   provider contract transactional_query
   as projection on ZR_PRC_ProcessedObjectTP
 {
+      // Resume in the row for one object, above the list for the selected ones. Isolated:
+      // an object that cannot be resumed does not stop the others
+      @UI.lineItem: [ { position: 15,
+                        type: #FOR_ACTION,
+                        dataAction: 'resumeProcessing',
+                        label: 'Resume Processing',
+                        inline: true,
+                        invocationGrouping: #ISOLATED },
+                      { position: 16,
+                        type: #FOR_ACTION,
+                        dataAction: 'resumeProcessing',
+                        label: 'Resume Processing',
+                        invocationGrouping: #ISOLATED } ]
   key UUID,
 
       LatestStepUUID,

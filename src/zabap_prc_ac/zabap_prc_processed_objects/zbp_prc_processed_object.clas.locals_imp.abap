@@ -338,6 +338,9 @@ CLASS lsc_ProcessedObject IMPLEMENTATION.
         APPEND candidate TO resume.
       ENDIF.
     ENDLOOP.
+    " Several calls before one save may contain the same object: resumed once
+    SORT resume BY table_line.
+    DELETE ADJACENT DUPLICATES FROM resume COMPARING table_line.
 
     IF resume IS NOT INITIAL.
       TRY.

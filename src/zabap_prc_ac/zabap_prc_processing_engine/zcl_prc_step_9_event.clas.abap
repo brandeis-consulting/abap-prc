@@ -50,8 +50,8 @@ CLASS zcl_prc_step_9_event IMPLEMENTATION.
            FAILED DATA(failed) ##NEEDED
            REPORTED DATA(reported) ##NEEDED.
 
-    " Message app: the group of the previous header loses the object, the group of the
-    " new header gains it - both rows are refreshed
+    " Message app: the groups of the previous step lose the object, the groups of the
+    " new step gain it - all these rows are refreshed
     DATA lt_steps TYPE RANGE OF sysuuid_x16.
     lt_steps = VALUE #( sign = 'I' option = 'EQ' ( low = r_state-LatestStepUUID ) ).
     IF i_state-LatestStepUUID IS NOT INITIAL.

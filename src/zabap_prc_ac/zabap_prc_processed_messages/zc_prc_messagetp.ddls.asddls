@@ -10,6 +10,10 @@
 
 @UI.lineItem: [ { criticality: 'MessageSeverityCode' } ]
 
+// The message that affects most objects first
+@UI.presentationVariant: [ { sortOrder: [ { by: 'AffectedObjectCount', direction: #DESC } ],
+                             visualizations: [ { type: #AS_LINEITEM } ] } ]
+
 define root view entity ZC_PRC_MessageTP
   provider contract transactional_query
   as projection on ZR_PRC_MessageTP
@@ -42,7 +46,14 @@ define root view entity ZC_PRC_MessageTP
                         dataAction: 'resumeProcessing',
                         label: 'Resume Processing',
                         inline: true,
-                        invocationGrouping: #ISOLATED } ]
+                        invocationGrouping: #ISOLATED },
+                      // Selected messages in one save: an object with several of them is
+                      // resumed once
+                      { position: 16,
+                        type: #FOR_ACTION,
+                        dataAction: 'resumeProcessing',
+                        label: 'Resume Processing',
+                        invocationGrouping: #CHANGE_SET } ]
       // Resume also on the object page (header action), as in the processed object app
       @UI.identification: [ { position: 3,
                               qualifier: 'MSG_INFO',

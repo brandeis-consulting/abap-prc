@@ -3,9 +3,10 @@
 @Metadata.allowExtensions: true
 @ObjectModel.usageType: { serviceQuality: #C, sizeCategory: #L, dataClass: #TRANSACTIONAL }
 
-// Header messages per process over all steps; the count only includes objects whose
-// current (latest) header is this message. Groups with count 0 stay readable, so the
-// event side effect after a resume finds the row; the app hides them by default.
+// Messages per process over all steps; the counts only include objects that have the
+// message in their latest step. An object with several errors counts in each of their
+// groups, once per group. Groups with count 0 stay readable, so the event side effect
+// after a resume finds the row; the app hides them by default.
 define view entity ZI_PRC_HeaderMessageGroup
   as select from ZI_PRC_HeaderMessage
 
@@ -32,7 +33,7 @@ define view entity ZI_PRC_HeaderMessageGroup
   key ProcessName,
 
       MessageSeverityCode,
-      sum( IsLatestHeader ) as AffectedObjectCount,
+      sum( IsLatestStep )   as AffectedObjectCount,
       // Without objects that ended with this message: they are finished
       sum( IsResumable )    as ResumableObjectCount,
 

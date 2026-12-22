@@ -15,6 +15,14 @@ define view entity ZC_PRC_ObjectForMessageTP
   as projection on ZR_PRC_ObjectForMessageTP
 {
   key StepUUID,
+  key MessageClass,
+  key MessageNumber,
+  key MessageSeverity,
+  key MessageVariable1,
+  key MessageVariable2,
+  key MessageVariable3,
+  key MessageVariable4,
+  key MessageText,
 
       @ObjectModel.text.element: [ 'ExternalProcessedObjectID' ]
       ProcessedObjectUUID,
@@ -22,14 +30,6 @@ define view entity ZC_PRC_ObjectForMessageTP
       ProcessName,
       StartState,
       EndState,
-      MessageText,
-      MessageClass,
-      MessageNumber,
-      MessageSeverity,
-      MessageVariable1,
-      MessageVariable2,
-      MessageVariable3,
-      MessageVariable4,
       MessageSeverityCode,
       CreatedBy as StepCreatedBy,
       CreatedAt as StepCreatedAt,

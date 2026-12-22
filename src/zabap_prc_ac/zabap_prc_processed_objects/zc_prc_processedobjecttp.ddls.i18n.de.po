@@ -26,6 +26,11 @@ msgstr "Verarbeitetes Objekt - App"
 msgid "Processed Objects"
 msgstr "Verarbeitete Objekte"
 
+#: DDLS/ZC_PRC_PROCESSEDOBJECTTP/00007 DDFIELDANNOT, maxlen=255
+#: DDLS/ZC_PRC_PROCESSEDOBJECTTP/00008 DDFIELDANNOT, maxlen=255
+msgid "Resume Processing"
+msgstr "Verarbeitung fortsetzen"
+
 #: DDLS/ZC_PRC_PROCESSEDOBJECTTP/00006 DDHEADANNOT, maxlen=255
 msgid "Success"
 msgstr "Erfolg"

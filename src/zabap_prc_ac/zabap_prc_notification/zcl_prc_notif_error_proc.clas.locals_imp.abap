@@ -81,6 +81,11 @@ CLASS lcl_prepare IMPLEMENTATION.
                                   i_intent        = `ABAP_PRC_ProcessedObject-show`
                                   i_parameters    = |ProcessName={ m_process_name }&MessageSeverity=E|
                                   i_text          = `Show all objects with errors in the Processing Center` ) &&
+                   |<br/>| && zcl_prc_notification=>html_link(
+                                  i_launchpad_url = lv_launchpad_url
+                                  i_intent        = `ABAP_PRC_ProcessedMessage-show`
+                                  i_parameters    = |ProcessName={ m_process_name }&MessageSeverity=E&HasAffectedObjects=true|
+                                  i_text          = `Show the errors by message and resume all objects of a message` ) &&
                    |</p><p><strong>Action required:</strong> please resolve the errors and resume the processing.</p>|.
 
     ls_payload-notification = VALUE #(
