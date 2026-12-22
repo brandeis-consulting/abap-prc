@@ -31,6 +31,11 @@ CLASS lhc_ProcessedObject DEFINITION INHERITING FROM cl_abap_behavior_handler.
     METHODS resumeProcessing FOR MODIFY IMPORTING keys FOR ACTION ProcessedObject~resumeProcessing.
     METHODS triggerChangedEvent FOR MODIFY IMPORTING keys FOR ACTION ProcessedObject~triggerChangedEvent.
     METHODS get_instance_features FOR INSTANCE FEATURES IMPORTING keys REQUEST requested_features FOR ProcessedObject RESULT result.
+
+    "! Checks whether the caller may add objects to a run: the run exists, also if it was only
+    "! created in the current LUW, and the caller may start runs of its application (ZPRC_RUN 01).
+    METHODS _is_run_allowed IMPORTING i_run_uuid       TYPE zr_prc_processedobjecttp-RunUUID
+                            RETURNING VALUE(r_allowed) TYPE abap_bool.
 ENDCLASS.
 
 
@@ -108,6 +113,9 @@ CLASS lhc_ProcessedObject IMPLEMENTATION.
   METHOD precheck_createprocessedobject.
     " Everybody may call the action, the process name decides (ZPRC_PROC, activity 01).
     " Privileged callers pass, because ZPRC_PROC is in the authorization context.
+    " The run is checked for all others only: the run job is privileged and passes its own run.
+    cl_abap_behv_aux=>get_current_context( IMPORTING privileged = DATA(privileged) ).
+
     LOOP AT keys INTO DATA(key).
       IF zcl_prc_auth_process=>is_authorized( i_process_name = key-%param-processName
                                               i_activity     = zcl_prc_auth_process=>co_activity-create ) = abap_false.
@@ -117,6 +125,20 @@ CLASS lhc_ProcessedObject IMPLEMENTATION.
                                             number   = '004'
                                             severity = if_abap_behv_message=>severity-error
                                             v1       = key-%param-processName ) )
+               TO reported-processedobject.
+        CONTINUE.
+      ENDIF.
+
+      IF     privileged = abap_false
+         AND key-%param-runUUID IS NOT INITIAL
+         AND _is_run_allowed( key-%param-runUUID ) = abap_false.
+        APPEND VALUE #( %cid = key-%cid ) TO failed-processedobject.
+        " One message for both reasons: it does not tell whether a run exists
+        APPEND VALUE #( %cid = key-%cid
+                        %msg = new_message( id       = 'ZPRC_PROCESS_MESSAGE'
+                                            number   = '031'
+                                            severity = if_abap_behv_message=>severity-error
+                                            v1       = key-%param-runUUID ) )
                TO reported-processedobject.
         CONTINUE.
       ENDIF.
@@ -139,6 +161,20 @@ CLASS lhc_ProcessedObject IMPLEMENTATION.
                TO reported-processedobject.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD _is_run_allowed.
+    " Privileged read: whether the caller may display the run does not matter here
+    READ ENTITIES OF zr_prc_runtp PRIVILEGED
+         ENTITY Run
+         FIELDS ( ApplicationName )
+         WITH VALUE #( ( %key-uuid = i_run_uuid ) )
+         RESULT DATA(runs).
+
+    r_allowed = xsdbool(     runs IS NOT INITIAL
+                         AND zcl_prc_auth_run=>is_authorized(
+                                 i_application_name = runs[ 1 ]-ApplicationName
+                                 i_activity         = zcl_prc_auth_run=>co_activity-create ) = abap_true ).
   ENDMETHOD.
 
   METHOD createProcessedObject.

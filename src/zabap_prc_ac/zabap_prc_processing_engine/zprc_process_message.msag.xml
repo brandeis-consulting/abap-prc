@@ -170,6 +170,12 @@
      <MSGNR>030</MSGNR>
      <TEXT>Changes of this step were rolled back</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
+     <MSGNR>031</MSGNR>
+     <TEXT>Run &amp;1 does not exist or no authorization to add objects to it</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>

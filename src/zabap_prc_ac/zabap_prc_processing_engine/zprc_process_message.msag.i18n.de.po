@@ -73,6 +73,10 @@ msgstr "Verarbeitungsschritt abgebrochen: &1&2&3&4"
 msgid "Program error: success message &1 &2 has type &3 (allowed: S, I, W)"
 msgstr "Programmfehler: Erfolgsmeldung &1 &2 hat Typ &3 (erlaubt: S, I, W)"
 
+#: MESS/ZPRC_PROCESS_MESSAGE031/TEXT, maxlen=73
+msgid "Run &1 does not exist or no authorization to add objects to it"
+msgstr "Lauf &1 existiert nicht oder keine Berechtigung, Objekte hinzuzufügen"
+
 #: MESS/ZPRC_PROCESS_MESSAGE028/TEXT, maxlen=73
 msgid "Running in simulation mode: nothing was saved"
 msgstr "Simulationsmodus: nichts wurde gespeichert"
