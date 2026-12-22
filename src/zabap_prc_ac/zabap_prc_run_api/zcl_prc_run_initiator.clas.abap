@@ -29,7 +29,8 @@ CLASS zcl_prc_run_initiator DEFINITION
 
     "! Creates a run and schedules its job (action initiateRun of the run BO).
     "!
-    "! @parameter i_selection_json    | Selection of the user as JSON (select options of the job)
+    "! @parameter i_selection_json    | Selection of the user as JSON (select options of the job);
+    "!                                  also with UI5 filter operators, e.g. EndsWith
     "! @parameter i_parameters        | Further parameters of the job (name, value)
     "! @parameter i_application_name  | Application of the run (authorization ZPRC_RUN)
     "! @parameter i_job_name          | Name of the job, shown in the Runs app
@@ -57,12 +58,10 @@ ENDCLASS.
 CLASS zcl_prc_run_initiator IMPLEMENTATION.
 
   METHOD schedule_run.
-    DATA select_options TYPE cl_apj_rt_api=>tt_job_parameter_value.
-
     CLEAR e_messages.
 
-    /ui2/cl_json=>deserialize( EXPORTING json = i_selection_json
-                               CHANGING  data = select_options ).
+    " The operators are checked and converted by initiateRun
+    DATA(select_options) = zcl_prc_select_options=>read( i_selection_json ).
 
     LOOP AT i_parameters INTO DATA(parameter).
       APPEND VALUE #( name    = parameter-name

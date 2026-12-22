@@ -217,18 +217,20 @@ CLASS lhc_Run IMPLEMENTATION.
     DATA parameters TYPE cl_apj_rt_api=>tt_job_parameter_value.
 
     LOOP AT keys INTO DATA(key).
-      CLEAR parameters.
-      /ui2/cl_json=>deserialize( EXPORTING json = key-%param-selectOptionString
-                                 CHANGING  data = parameters ).
+      DATA(error) = VALUE symsg( ).
+      zcl_prc_select_options=>to_job_parameters( EXPORTING i_json       = key-%param-selectOptionString
+                                                 IMPORTING e_parameters = parameters
+                                                           e_error      = error ).
 
       " Check before the run exists: a job that cannot be scheduled in the save
       " aborts the whole LUW of the caller.
       " Via the scheduler: an ABAP Cloud caller may not check a Standard ABAP template
-      DATA(error) = VALUE symsg( ).
       DATA(template_name) = CONV cl_apj_rt_api=>ty_template_name( key-%param-jobTemplateName ).
       DATA(scheduler) = zcl_prc_job_scheduler=>get( ).
       TRY.
-          IF scheduler->can_schedule( template_name ) = abap_false.
+          IF error IS NOT INITIAL.
+            " Rejected already: the selection
+          ELSEIF scheduler->can_schedule( template_name ) = abap_false.
             " Job template &1 does not exist or you are not authorized to schedule it
             error = VALUE #( msgid = 'ZPRC_RUN' msgno = '010' msgv1 = key-%param-jobTemplateName ).
           ELSE.
@@ -258,11 +260,14 @@ CLASS lhc_Run IMPLEMENTATION.
         MODIFY ENTITIES OF zr_prc_runtp
                IN LOCAL MODE
                ENTITY Run
-               CREATE FIELDS ( ExecutionStatus ApplicationName JobName )
+               CREATE FIELDS ( ExecutionStatus ApplicationName JobName CreatedBy )
                WITH VALUE #( ( %cid            = key-%cid
                                ExecutionStatus = zif_prc_run=>co_execution_status-planned
                                ApplicationName = key-%param-applicationName
-                               JobName         = key-%param-jobName ) )
+                               JobName         = key-%param-jobName
+                               " Already here: a job that aborts before it takes over the run
+                               " notifies this user
+                               CreatedBy       = sy-uname ) )
                FAILED DATA(create_failed)
                REPORTED DATA(create_reported)
                MAPPED DATA(create_mapped).
