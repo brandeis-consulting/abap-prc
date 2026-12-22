@@ -10,6 +10,11 @@
 "! </ul>
 "! If scheduling fails, the original exception of the framework is raised: the
 "! caller asked for it explicitly, so a failure must not go unnoticed.
+"!
+"! All methods that create objects raise the unchecked exception
+"! ZCX_PRC_PROCESS_DEFINITION, and create nothing, if a process class does not belong to
+"! the process name: the constant CO_PROCESS_NAME of the class has to be this name
+"! (ZPRC_PROCESS_MESSAGE/032, 033). This is an error in the calling program.
 CLASS zcl_prc_processing_api DEFINITION
   PUBLIC FINAL
   CREATE PUBLIC.
@@ -92,6 +97,9 @@ CLASS zcl_prc_processing_api DEFINITION
   PRIVATE SECTION.
     CLASS-DATA g_instance TYPE REF TO zcl_prc_processing_api.
 
+    "! Raises ZCX_PRC_PROCESS_DEFINITION if process name and process class do not match
+    METHODS check_process_names IMPORTING i_objects TYPE tt_create_processed_objects.
+
     "! Writes the objects (no commit) and returns the selection of exactly these objects
     METHODS write IMPORTING i_objects           TYPE tt_create_processed_objects
                   RETURNING VALUE(r_parameters) TYPE zif_prc_processing_engine=>tt_parameters.
@@ -167,8 +175,26 @@ CLASS zcl_prc_processing_api IMPLEMENTATION.
   ENDMETHOD.
 
 
+  METHOD check_process_names.
+    LOOP AT i_objects INTO DATA(object)
+         GROUP BY ( process_name = object-processName
+                    class_name   = object-factoryClassName ) WITHOUT MEMBERS
+         INTO DATA(process).
+      DATA(error) = zcl_prc_process_loader=>check_process_name( i_class_name   = process-class_name
+                                                                i_process_name = process-process_name ).
+      IF error IS NOT INITIAL.
+        RAISE EXCEPTION TYPE zcx_prc_process_definition
+              MESSAGE ID error-msgid TYPE 'E' NUMBER error-msgno
+              WITH error-msgv1 error-msgv2 error-msgv3 error-msgv4.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+
   METHOD write.
     CHECK i_objects IS NOT INITIAL.
+
+    check_process_names( i_objects ).
 
     DATA(objects) = VALUE zif_prc_db_writer=>ty_create-processedobject(
         FOR k IN i_objects

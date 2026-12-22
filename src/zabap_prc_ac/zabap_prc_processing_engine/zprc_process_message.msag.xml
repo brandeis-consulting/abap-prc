@@ -176,6 +176,18 @@
      <MSGNR>031</MSGNR>
      <TEXT>Run &amp;1 does not exist or no authorization to add objects to it</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
+     <MSGNR>032</MSGNR>
+     <TEXT>Process class &amp;1 belongs to process &apos;&amp;2&apos;, not to process &apos;&amp;3&apos;</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
+     <MSGNR>033</MSGNR>
+     <TEXT>Process class &amp;1 needs a public constant CO_PROCESS_NAME</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>

@@ -37,6 +37,10 @@ msgstr "Keine Berechtigung zum Anlegen von Läufen für Anwendung '&1'"
 msgid "Process Message"
 msgstr "Prozessnachrichten"
 
+#: MESS/ZPRC_PROCESS_MESSAGE032/TEXT, maxlen=73
+msgid "Process class &1 belongs to process '&2', not to process '&3'"
+msgstr "Prozessklasse &1 gehört zu Prozess '&2', nicht zu Prozess '&3'"
+
 #: MESS/ZPRC_PROCESS_MESSAGE005/TEXT, maxlen=73
 msgid "Process class &1 cannot be instantiated"
 msgstr "Prozessklasse &1 kann nicht instanziiert werden"
@@ -56,6 +60,10 @@ msgstr "Prozessklasse &1 hat keinen Transition-Handler für Zustand &2"
 #: MESS/ZPRC_PROCESS_MESSAGE008/TEXT, maxlen=73
 msgid "Process class &1 needs a proposed end state after state &2"
 msgstr "Prozessklasse &1 benötigt einen vorgeschlagenen Endzustand nach &2"
+
+#: MESS/ZPRC_PROCESS_MESSAGE033/TEXT, maxlen=73
+msgid "Process class &1 needs a public constant CO_PROCESS_NAME"
+msgstr "Prozessklasse &1 benötigt eine öffentliche Konstante CO_PROCESS_NAME"
 
 #: MESS/ZPRC_PROCESS_MESSAGE009/TEXT, maxlen=73
 msgid "Processed object is locked by another user or process"

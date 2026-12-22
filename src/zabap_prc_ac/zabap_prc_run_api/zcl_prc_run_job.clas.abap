@@ -139,6 +139,10 @@ CLASS zcl_prc_run_job DEFINITION
                                          RAISING   cx_apj_rt_content.
     METHODS _notify_run_completed.
 
+    "! A run whose process class does not belong to the process name (GET_PROCESS) is
+    "! aborted before any object is selected.
+    METHODS _check_process               RAISING   cx_apj_rt_content.
+
     "! A simulation run (IS_SIMULATION) whose process may not run in a
     "! simulation is aborted before any object exists (ZCL_PRC_SIMULATION).
     METHODS _check_simulation            RAISING   cx_apj_rt_content.
@@ -191,6 +195,7 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
     _check_run( it_parameters ).
     _check_authorization( it_parameters ).
     _initialize_run( it_parameters ).
+    _check_process( ).
     _check_simulation( ).
     _create_and_process( select( i_select_options   = mt_select_options
                                  i_parameter_values = mt_parameter_values ) ).
@@ -496,6 +501,14 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
     RAISE EXCEPTION TYPE cx_apj_rt_content
           MESSAGE ID i_message-msgid TYPE 'E' NUMBER i_message-msgno
           WITH i_message-msgv1 i_message-msgv2 i_message-msgv3 i_message-msgv4.
+  ENDMETHOD.
+  METHOD _check_process.
+    DATA(process) = get_process( ).
+    DATA(error) = zcl_prc_process_loader=>check_process_name( i_class_name   = process-factory_class
+                                                              i_process_name = process-name ).
+    IF error IS NOT INITIAL.
+      abort_run( error ).
+    ENDIF.
   ENDMETHOD.
   METHOD _check_simulation.
     DATA load_error TYPE symsg.

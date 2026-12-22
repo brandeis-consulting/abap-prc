@@ -152,9 +152,14 @@ CLASS lhc_ProcessedObject IMPLEMENTATION.
       " Via the loader: a syntax error is reported here instead of a short dump of the caller.
       zcl_prc_process_loader=>get_process( EXPORTING i_class_name = key-%param-factoryClassName
                                            IMPORTING e_error      = DATA(ls_error) ).
+      IF ls_error IS INITIAL.
+        " Process name and class are data of the caller: checked for privileged callers as well
+        ls_error = zcl_prc_process_loader=>check_process_name( i_class_name   = key-%param-factoryClassName
+                                                               i_process_name = key-%param-processName ).
+      ENDIF.
       IF ls_error IS NOT INITIAL.
         APPEND VALUE #( %cid = key-%cid ) TO failed-processedobject.
-        " Process class &1 cannot be loaded: &2&3&4
+        " Process class &1 cannot be loaded / belongs to another process / has no process name
         APPEND VALUE #( %cid = key-%cid
                         %msg = new_message( id       = ls_error-msgid
                                             number   = ls_error-msgno
