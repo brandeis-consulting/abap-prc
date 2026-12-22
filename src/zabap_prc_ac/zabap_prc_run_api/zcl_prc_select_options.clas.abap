@@ -6,8 +6,8 @@
 CLASS zcl_prc_select_options DEFINITION PUBLIC FINAL CREATE PRIVATE.
 
   PUBLIC SECTION.
-    "! Like CL_APJ_RT_API=>TT_JOB_PARAMETER_VALUE, but nothing is cut
-    TYPES: BEGIN OF ty_range,
+    TYPES: "! Like CL_APJ_RT_API=>TT_JOB_PARAMETER_VALUE, but nothing is cut
+           BEGIN OF ty_range,
              sign   TYPE string,
              option TYPE string,
              low    TYPE string,

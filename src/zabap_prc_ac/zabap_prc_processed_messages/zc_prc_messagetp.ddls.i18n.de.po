@@ -28,5 +28,6 @@ msgstr "Nachrichten"
 
 #: DDLS/ZC_PRC_MESSAGETP/00006 DDFIELDANNOT, maxlen=255
 #: DDLS/ZC_PRC_MESSAGETP/00007 DDFIELDANNOT, maxlen=255
+#: DDLS/ZC_PRC_MESSAGETP/00008 DDFIELDANNOT, maxlen=255
 msgid "Resume Processing"
 msgstr "Verarbeitung fortsetzen"

@@ -114,13 +114,13 @@
      <SPRSL>E</SPRSL>
      <ARBGB>ZPRC_RUN</ARBGB>
      <MSGNR>018</MSGNR>
-     <TEXT>Last change before &amp;1 (&amp;2 days): &amp;3 objects and &amp;4 runs deleted</TEXT>
+     <TEXT>Deleted, last change before &amp;1 (&amp;2 days): objects &amp;3, runs &amp;4</TEXT>
     </T100>
     <T100>
      <SPRSL>E</SPRSL>
      <ARBGB>ZPRC_RUN</ARBGB>
      <MSGNR>019</MSGNR>
-     <TEXT>Simulation, last change before &amp;1 (&amp;2 days): &amp;3 objects, &amp;4 runs</TEXT>
+     <TEXT>Simulation, last change before &amp;1 (&amp;2 days): objects &amp;3, runs &amp;4</TEXT>
     </T100>
    </T100>
   </asx:values>

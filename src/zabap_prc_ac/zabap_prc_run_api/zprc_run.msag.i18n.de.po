@@ -18,8 +18,8 @@ msgid "Job template &1 does not exist or you are not authorized to schedule it"
 msgstr "Jobvorlage &1 existiert nicht oder Sie dürfen sie nicht einplanen"
 
 #: MESS/ZPRC_RUN 018/TEXT, maxlen=73
-msgid "Last change before &1 (&2 days): &3 objects and &4 runs deleted"
-msgstr "Letzte Änderung vor &1 (&2 Tage): &3 Objekte und &4 Läufe gelöscht"
+msgid "Deleted, last change before &1 (&2 days): objects &3, runs &4"
+msgstr "Gelöscht, letzte Änderung vor &1 (&2 Tage): Objekte &3, Läufe &4"
 
 #: MESS/ZPRC_RUN 014/TEXT, maxlen=73
 msgid "No authorization to start runs of application &1"
@@ -54,8 +54,8 @@ msgid "Run &1 of application &2: &3 objects selected"
 msgstr "Run &1 der Anwendung &2: &3 Objekte selektiert"
 
 #: MESS/ZPRC_RUN 019/TEXT, maxlen=73
-msgid "Simulation, last change before &1 (&2 days): &3 objects, &4 runs"
-msgstr "Simulation, letzte Änderung vor &1 (&2 Tage): &3 Objekte, &4 Läufe"
+msgid "Simulation, last change before &1 (&2 days): objects &3, runs &4"
+msgstr "Simulation, letzte Änderung vor &1 (&2 Tage): Objekte &3, Läufe &4"
 
 #: MESS/ZPRC_RUN 011/TEXT, maxlen=73
 msgid "The run could not be created for application &1"

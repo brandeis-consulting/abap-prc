@@ -137,8 +137,8 @@ CLASS zcl_prc_cleanup_job IMPLEMENTATION.
 
   METHOD _result_message.
     CONVERT TIME STAMP _threshold( i_days ) TIME ZONE 'UTC' INTO DATE DATA(lv_date).
-    " 018 Last change before &1 (&2 days): &3 objects and &4 runs deleted
-    " 019 Simulation, last change before &1 (&2 days): &3 objects, &4 runs
+    " 018 Deleted, last change before &1 (&2 days): objects &3, runs &4
+    " 019 Simulation, last change before &1 (&2 days): objects &3, runs &4
     r_message = VALUE #( msgid = 'ZPRC_RUN'
                          msgno = COND #( WHEN i_simulate = abap_true THEN '019' ELSE '018' )
                          msgv1 = |{ lv_date DATE = USER }|
@@ -197,10 +197,10 @@ CLASS zcl_prc_cleanup_job IMPLEMENTATION.
       ENDIF.
     ENDIF.
 
-    " 2. Objects without run: life cycle of their own. NOT IN covers both cases: no run
-    "    (initial UUID) and a run that does not exist anymore
+    " 2. Objects without run: life cycle of their own. NOT EXISTS covers both cases: no
+    "    run (initial UUID) and a run that does not exist anymore
     SELECT COUNT(*) FROM zprc_proc_object
-      WHERE run_uuid        NOT IN ( SELECT uuid FROM zprc_run )
+      WHERE NOT EXISTS ( SELECT uuid FROM zprc_run WHERE uuid = zprc_proc_object~run_uuid )
         AND state           = @zif_prc_process=>co_finished
         AND last_changed_at < @lv_threshold
         AND process_name    IN @lt_names
@@ -208,13 +208,19 @@ CLASS zcl_prc_cleanup_job IMPLEMENTATION.
     r_result-objects += lv_objects.
     IF lv_objects > 0 AND i_simulate = abap_false.
       DELETE FROM zprc_proc_msg WHERE processed_object_uuid IN
-        ( SELECT uuid FROM zprc_proc_object WHERE run_uuid NOT IN ( SELECT uuid FROM zprc_run ) AND state = @zif_prc_process=>co_finished
-                                              AND last_changed_at < @lv_threshold AND process_name IN @lt_names ).
+        ( SELECT uuid FROM zprc_proc_object AS object
+            WHERE NOT EXISTS ( SELECT uuid FROM zprc_run WHERE uuid = object~run_uuid )
+              AND state           = @zif_prc_process=>co_finished
+              AND last_changed_at < @lv_threshold
+              AND process_name    IN @lt_names ).
       DELETE FROM zprc_proc_step WHERE processed_object_uuid IN
-        ( SELECT uuid FROM zprc_proc_object WHERE run_uuid NOT IN ( SELECT uuid FROM zprc_run ) AND state = @zif_prc_process=>co_finished
-                                              AND last_changed_at < @lv_threshold AND process_name IN @lt_names ).
+        ( SELECT uuid FROM zprc_proc_object AS object
+            WHERE NOT EXISTS ( SELECT uuid FROM zprc_run WHERE uuid = object~run_uuid )
+              AND state           = @zif_prc_process=>co_finished
+              AND last_changed_at < @lv_threshold
+              AND process_name    IN @lt_names ).
       DELETE FROM zprc_proc_object
-        WHERE run_uuid        NOT IN ( SELECT uuid FROM zprc_run )
+        WHERE NOT EXISTS ( SELECT uuid FROM zprc_run WHERE uuid = zprc_proc_object~run_uuid )
           AND state           = @zif_prc_process=>co_finished
           AND last_changed_at < @lv_threshold
           AND process_name    IN @lt_names.
