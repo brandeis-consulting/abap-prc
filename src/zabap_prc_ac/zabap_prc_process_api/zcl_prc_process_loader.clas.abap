@@ -8,7 +8,8 @@
 "! abort the whole session: a processing run with the objects of all processes, or
 "! the list of an app. RTTI reports the same error as the catchable exception
 "! CX_SY_RTTI_SYNTAX_ERROR, so the class is described first and only created if
-"! that works. The result is buffered per session and class.
+"! that works. A class that is neither ABAP Cloud nor released (C1) is reported in the
+"! same way. The result is buffered per session and class.
 "!
 "! A transition handler in a global class of its own is not covered: RTTI on the
 "! process class does not know it. Load it only where the step session already did.
@@ -164,10 +165,11 @@ CLASS zcl_prc_process_loader IMPLEMENTATION.
         r_check-process_name = read_process_name( i_class      = lo_class
                                                   i_class_name = i_class_name ).
 
-      CATCH cx_sy_rtti_syntax_error INTO DATA(lx_syntax).
-        " The class pool has a syntax error (also in a local transition handler)
+      CATCH cx_sy_rtti_syntax_error cx_sy_rtti_type_not_released INTO DATA(lx_rtti).
+        " The class pool has a syntax error (also in a local transition handler), or the class
+        " may not be used from ABAP Cloud (Standard ABAP without release contract C1)
         r_check-error = error_message( i_class_name = i_class_name
-                                       i_reason     = lx_syntax->get_text( ) ).
+                                       i_reason     = lx_rtti->get_text( ) ).
     ENDTRY.
   ENDMETHOD.
 
