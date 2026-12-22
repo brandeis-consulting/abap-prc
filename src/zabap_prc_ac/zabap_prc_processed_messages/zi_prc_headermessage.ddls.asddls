@@ -28,7 +28,12 @@ define view entity ZI_PRC_HeaderMessage
 
       // 1 = header of the latest step, i.e. the current message of the object
       cast( case when Message.ProcessedStepUUID = ProcessedObject.LatestStepUUID
-                 then 1 else 0 end as abap.int4 ) as IsLatestHeader
+                 then 1 else 0 end as abap.int4 ) as IsLatestHeader,
+
+      // 1 = current message of an object that is not finished, so it can be resumed
+      cast( case when Message.ProcessedStepUUID = ProcessedObject.LatestStepUUID
+                  and ProcessedObject.State <> 'FINISHED'
+                 then 1 else 0 end as abap.int4 ) as IsResumable
 }
 where
       Message.IsHeader = 'X'

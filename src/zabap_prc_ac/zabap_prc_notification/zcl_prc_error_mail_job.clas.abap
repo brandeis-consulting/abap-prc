@@ -84,12 +84,14 @@ CLASS zcl_prc_error_mail_job IMPLEMENTATION.
                              ( CORRESPONDING #( line ) ) ).
 
     " MessageSeverity = header of the latest step; objects created today included.
-    " Objects of a simulation run are reported by the run notification only.
+    " Objects of a simulation run are reported by the run notification only. Objects that
+    " ended with an error are FINISHED: nothing to resume, so nothing to report every day.
     SELECT FROM ZI_PRC_ProcessedObject
       FIELDS DISTINCT ProcessName, MailAddress
       WHERE ProcessName     IN @process_names
         AND MessageSeverity  = 'E'
         AND MailAddress     IS NOT INITIAL
+        AND State           <> @zif_prc_process=>co_finished
         AND ( Simulation IS NULL OR Simulation = @abap_false )
       INTO TABLE @r_groups.
   ENDMETHOD.

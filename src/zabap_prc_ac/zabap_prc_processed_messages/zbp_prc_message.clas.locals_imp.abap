@@ -41,7 +41,7 @@ CLASS lhc_Message DEFINITION INHERITING FROM cl_abap_behavior_handler.
     METHODS triggerChangedEvent FOR MODIFY
       IMPORTING keys FOR ACTION Message~triggerChangedEvent.
 
-    "! Processed objects of the given message groups
+    "! Processed objects of the given message groups that can be resumed: not FINISHED
     METHODS objects_of_groups IMPORTING i_keys           TYPE tt_group_keys
                               RETURNING VALUE(r_objects) TYPE tt_objects_of_group.
 ENDCLASS.
@@ -51,13 +51,14 @@ CLASS lhc_Message IMPLEMENTATION.
   METHOD get_instance_features.
     READ ENTITIES OF zr_prc_messagetp IN LOCAL MODE
          ENTITY Message
-         FIELDS ( MessageSeverity )
+         FIELDS ( MessageSeverity ResumableObjectCount )
          WITH CORRESPONDING #( keys )
          RESULT DATA(messages).
 
+    " An object that ended with an error is FINISHED: shown with its error, never resumed
     result = VALUE #( FOR msg IN messages
                         ( %tky                     = msg-%tky
-                          %action-resumeProcessing = COND #( WHEN msg-MessageSeverity <> 'E'
+                          %action-resumeProcessing = COND #( WHEN msg-MessageSeverity <> 'E' OR msg-ResumableObjectCount = 0
                                                              THEN if_abap_behv=>fc-o-disabled
                                                              ELSE if_abap_behv=>fc-o-enabled ) ) ).
   ENDMETHOD.
@@ -134,15 +135,18 @@ CLASS lhc_Message IMPLEMENTATION.
   METHOD objects_of_groups.
     READ ENTITIES OF zr_prc_messagetp IN LOCAL MODE
       ENTITY Message BY \_ObjectsForMessage
-        FIELDS ( ProcessedObjectUUID )
+        FIELDS ( ProcessedObjectUUID EndState )
         WITH CORRESPONDING #( i_keys )
       RESULT DATA(objects)
       LINK DATA(links).
 
     LOOP AT links INTO DATA(link).
-      APPEND VALUE #( group = CORRESPONDING #( link-source )
-                      uuid  = objects[ StepUUID = link-target-StepUUID ]-ProcessedObjectUUID )
-             TO r_objects.
+      DATA(object) = objects[ StepUUID = link-target-StepUUID ].
+      IF object-EndState <> zif_prc_process=>co_finished.
+        APPEND VALUE #( group = CORRESPONDING #( link-source )
+                        uuid  = object-ProcessedObjectUUID )
+               TO r_objects.
+      ENDIF.
     ENDLOOP.
   ENDMETHOD.
 

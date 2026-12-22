@@ -34,12 +34,14 @@ CLASS lcl_prepare IMPLEMENTATION.
     " (e.g. retry job, ZPRC_PROC activity 16 only); the recipient is the mail address
     " stored at the objects. Without it, the DCL (activity 03) would silently find
     " nothing and the notification would end as finished without a mail.
-    " Objects of a simulation run are reported by the run notification only.
+    " Objects of a simulation run are reported by the run notification only. Objects that
+    " ended with an error are FINISHED: nothing to resume.
     SELECT FROM ZI_PRC_ProcessedObject WITH PRIVILEGED ACCESS
       FIELDS UUID, ExternalProcessedObjectID, MessageText, LastChangedAt
       WHERE ProcessName     = @ls_payload-process_name
         AND MailAddress     = @lv_mail
         AND MessageSeverity = 'E'
+        AND State          <> @zif_prc_process=>co_finished
         AND ( Simulation IS NULL OR Simulation = @abap_false )
       ORDER BY LastChangedAt DESCENDING
       INTO TABLE @DATA(lt_objects).

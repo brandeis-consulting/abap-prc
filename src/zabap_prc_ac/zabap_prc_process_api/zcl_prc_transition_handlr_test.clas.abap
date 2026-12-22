@@ -22,8 +22,10 @@
 "!     ZPRC_PROCESS_MESSAGE/017; another type fails the step with
 "!     ZPRC_PROCESS_MESSAGE/023. With findings (errors added with
 "!     I_FAIL_STEP = ABAP_FALSE, transition X -> X) the last error - no
-"!     exception, the end state is the start state; findings with another end
-"!     state fail the step with ZPRC_PROCESS_MESSAGE/024. On failure the
+"!     exception, the end state is the start state. The same for START to
+"!     FINISHED declared with ERRORS_ALLOWED; the end state is FINISHED
+"!     and the RAP buffer is rolled back. Findings with another end state
+"!     fail the step with ZPRC_PROCESS_MESSAGE/024. On failure the
 "!     failure message of the transition, else the last error.</li>
 "! <li>on success the header is one of the messages of the step afterwards, as
 "!     in the persistence after the commit; with findings it is one already.</li>
@@ -152,11 +154,15 @@ CLASS zcl_prc_transition_handlr_test IMPLEMENTATION.
         DATA(state_after) = create_step( )->execute( EXPORTING i_state           = state
                                                                i_message_handler = message_handler
                                                      IMPORTING e_transition      = transition ).
-        " Like the result layer: findings (X -> X) or success; the success message
-        " may fail the step on a program error
-        findings = zcl_prc_step_3_result=>has_findings( i_start_state     = i_start_state
+        " Like the result layer: findings (X -> X), end with an error or success; the
+        " success message may fail the step on a program error
+        findings = zcl_prc_step_3_result=>has_findings( i_class_name      = m_process_class
+                                                        i_start_state     = i_start_state
                                                         i_end_state       = state_after-State
                                                         i_message_handler = message_handler ).
+        IF findings = abap_true AND state_after-State <> i_start_state.
+          ROLLBACK ENTITIES.
+        ENDIF.
         header = COND #( WHEN findings = abap_true
                          THEN zcl_prc_step_header=>for_findings( message_handler )
                          ELSE zcl_prc_step_header=>for_success( i_transition      = transition

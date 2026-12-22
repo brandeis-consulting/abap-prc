@@ -37,8 +37,16 @@ INTERFACE zif_prc_process
 
   " One edge of the state graph; the graph is the sorted table of all edges
   TYPES: BEGIN OF ty_transition,
-           start_state TYPE zif_prc_process=>ty_state,
-           end_state   TYPE zif_prc_process=>ty_state,
+           start_state    TYPE zif_prc_process=>ty_state,
+           end_state      TYPE zif_prc_process=>ty_state,
+           "! Only errors added with I_FAIL_STEP = ABAP_FALSE are allowed; every other error
+           "! fails the step, with retry and resume. For START to FINISHED: the transition may
+           "! be performed although the handler has such an error. The object ends in FINISHED
+           "! with the last error as header; the changes of the transition are rolled back,
+           "! there is no retry and no resume. Without the flag, the step fails
+           "! (ZPRC_PROCESS_MESSAGE/024). Allowed only for a process with the states START and
+           "! FINISHED only (029).
+           errors_allowed TYPE abap_bool,
          END OF ty_transition,
          tt_transition TYPE SORTED TABLE OF ty_transition WITH UNIQUE KEY start_state end_state.
 

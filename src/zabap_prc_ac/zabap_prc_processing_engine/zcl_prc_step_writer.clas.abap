@@ -14,7 +14,9 @@
 "! Every step of an object in a simulation run gets the information
 "! ZPRC_PROCESS_MESSAGE/028 as first message. A simulation is over after one
 "! step: WITH_NEXT_RETRY ends the object in FINISHED instead of planning a
-"! retry - there is nothing to retry or resume, nothing was saved.
+"! retry - there is nothing to retry or resume, nothing was saved. The same
+"! for an object that ends with an error (ERRORS_ALLOWED of the transition,
+"! ZIF_PRC_PROCESS=>TY_TRANSITION), without the information 028.
 CLASS zcl_prc_step_writer DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -44,9 +46,9 @@ CLASS zcl_prc_step_writer DEFINITION PUBLIC FINAL CREATE PUBLIC.
                          RAISING   cx_sy_create_object_error.
 
     "! Retry data after a failure: +5 min, +55 min, +23 h, +6 d, then no further retry.
-    "! In a simulation: FINISHED, no retry.
+    "! In a simulation, or if the object ends with an error: FINISHED, no retry.
     "!
-    "! @parameter i_state | Object before the failed step.
+    "! @parameter i_state | Object before the failed step; FINISHED if it ends with an error.
     "! @parameter r_state | Object with the next retry data.
     METHODS with_next_retry IMPORTING i_state        TYPE zif_prc_processing_engine=>ty_state
                             RETURNING VALUE(r_state) TYPE zif_prc_processing_engine=>ty_state.
@@ -172,8 +174,9 @@ CLASS zcl_prc_step_writer IMPLEMENTATION.
   METHOD with_next_retry.
     r_state = i_state.
 
-    " A simulation is over after one step: nothing to retry, nothing to resume
-    IF i_state-Simulation = abap_true.
+    " A simulation is over after one step, an object that ends with an error is FINISHED:
+    " nothing to retry, nothing to resume
+    IF i_state-Simulation = abap_true OR i_state-State = zif_prc_process=>co_finished.
       r_state-State = zif_prc_process=>co_finished.
       CLEAR: r_state-RetryCount, r_state-RetryDateTime.
       RETURN.

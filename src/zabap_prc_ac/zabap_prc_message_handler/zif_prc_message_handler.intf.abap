@@ -36,7 +36,15 @@
 "! (X -> X, declared in the process). The step is committed with all changes
 "! of the transition, written with the last error as header and with retry
 "! data, so the object is erroneous until it is resumed. Any other end state
-"! fails the step (ZPRC_PROCESS_MESSAGE/024).
+"! fails the step (ZPRC_PROCESS_MESSAGE/024), except the end with an error.
+"!
+"! <h2>End with an error</h2>
+"! If the process declares START to FINISHED with ERRORS_ALLOWED
+"! (ZIF_PRC_PROCESS=>TY_TRANSITION), this transition may be performed
+"! although an error was added with I_FAIL_STEP = ABAP_FALSE: the object ends
+"! in FINISHED with the last error as header, without retry and resume, and
+"! the changes of the transition are rolled back - for an object that a retry
+"! would not help.
 "!
 "! <h2>Failed or errors</h2>
 "! <ul>
@@ -45,7 +53,8 @@
 "!     with the exception already.</li>
 "! <li>HAS_ERRORS: an error has been collected - a failure or a finding. A
 "!     failed step always has errors. Within a transition: there are findings,
-"!     so the transition returns its start state.</li>
+"!     so the transition returns its start state - or FINISHED, if it may end
+"!     with an error.</li>
 "! </ul>
 "!
 "! <h2>Severities</h2>

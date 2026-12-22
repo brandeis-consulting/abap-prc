@@ -33,6 +33,8 @@ define view entity ZI_PRC_HeaderMessageGroup
 
       MessageSeverityCode,
       sum( IsLatestHeader ) as AffectedObjectCount,
+      // Without objects that ended with this message: they are finished
+      sum( IsResumable )    as ResumableObjectCount,
 
       _ObjectsForMessage,
       _MessageSeverity

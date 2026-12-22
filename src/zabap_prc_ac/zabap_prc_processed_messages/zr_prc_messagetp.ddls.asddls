@@ -19,6 +19,7 @@ define root view entity ZR_PRC_MessageTP
 
       MessageSeverityCode,
       AffectedObjectCount,
+      ResumableObjectCount,
       // 'X' = at least one object currently shows this message (default filter of the app)
       cast( case when AffectedObjectCount > 0 then 'X' else '' end as abap_boolean ) as HasAffectedObjects,
 

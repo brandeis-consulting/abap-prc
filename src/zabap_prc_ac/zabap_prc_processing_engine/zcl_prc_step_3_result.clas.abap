@@ -29,6 +29,12 @@
 "! written directly, not through the RAP buffer or the update task, so the
 "! step is not affected by the rollback. Findings end the object in FINISHED
 "! (ZCL_PRC_STEP_WRITER->WITH_NEXT_RETRY).
+"!
+"! <h2>End with an error</h2>
+"! A transition declared with ERRORS_ALLOWED
+"! (ZIF_PRC_PROCESS=>TY_TRANSITION) may end in FINISHED with findings. It is
+"! treated like a simulation: the changes are rolled back, the step is saved
+"! with the last error as header, the object is FINISHED without retry data.
 CLASS zcl_prc_step_3_result DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -39,13 +45,18 @@ CLASS zcl_prc_step_3_result DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! Whether a transition that did not fail ended with findings. The one place
     "! of this rule, used by this layer and by ZCL_PRC_TRANSITION_HANDLR_TEST.
+    "! Findings with another end state than the start state: the object ends with
+    "! an error, the changes of the transition are not saved.
     "!
+    "! @parameter i_class_name                | Class of the process.
     "! @parameter i_start_state               | Start state of the transition.
     "! @parameter i_end_state                 | End state of the transition.
     "! @parameter i_message_handler           | Handler of the step.
     "! @parameter r_has_findings              | ABAP_TRUE if the handler contains an error.
-    "! @raising   zcx_prc_unit_of_work_failed | Findings, but not back to the start state (024).
-    CLASS-METHODS has_findings IMPORTING i_start_state         TYPE zif_prc_process=>ty_state
+    "! @raising   zcx_prc_unit_of_work_failed | Findings, but neither back to the start state nor
+    "!                                          a transition that may end with an error (024).
+    CLASS-METHODS has_findings IMPORTING i_class_name          TYPE zprc_process_impl_class
+                                         i_start_state         TYPE zif_prc_process=>ty_state
                                          i_end_state           TYPE zif_prc_process=>ty_state
                                          i_message_handler     TYPE REF TO zif_prc_message_handler
                                RETURNING VALUE(r_has_findings) TYPE abap_bool
@@ -55,6 +66,12 @@ CLASS zcl_prc_step_3_result DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PRIVATE SECTION.
     DATA mo_inner       TYPE REF TO zif_prc_processing_step.
     DATA mo_step_writer TYPE REF TO zcl_prc_step_writer.
+
+    "! Whether the process declares the transition with ERRORS_ALLOWED.
+    CLASS-METHODS errors_allowed IMPORTING i_class_name    TYPE zprc_process_impl_class
+                                               i_start_state   TYPE zif_prc_process=>ty_state
+                                               i_end_state     TYPE zif_prc_process=>ty_state
+                                     RETURNING VALUE(r_result) TYPE abap_bool.
 ENDCLASS.
 
 
@@ -71,12 +88,29 @@ CLASS zcl_prc_step_3_result IMPLEMENTATION.
     " The transition did not fail, so its errors are findings
     r_has_findings = i_message_handler->has_errors( ).
 
-    " Only a transition back to its start state may end with findings
-    IF r_has_findings = abap_true AND i_end_state <> i_start_state.
+    " Only a transition back to its start state may end with findings, or one that is
+    " declared to end with an error
+    IF     r_has_findings = abap_true
+       AND i_end_state   <> i_start_state
+       AND errors_allowed( i_class_name  = i_class_name
+                               i_start_state = i_start_state
+                               i_end_state   = i_end_state ) = abap_false.
       MESSAGE e024(zprc_process_message) WITH i_start_state i_end_state
               INTO DATA(wrong_end_state) ##NEEDED.
       i_message_handler->add_message_from_sy( ).
     ENDIF.
+  ENDMETHOD.
+
+
+  METHOD errors_allowed.
+    " The step has loaded the class already, so it is bound
+    DATA(process) = zcl_prc_process_loader=>get_process( i_class_name ).
+    IF process IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    DATA(transitions) = process->get_transitions( ).
+    r_result = VALUE #( transitions[ start_state = i_start_state
+                                     end_state   = i_end_state ]-errors_allowed OPTIONAL ).
   ENDMETHOD.
 
 
@@ -85,15 +119,19 @@ CLASS zcl_prc_step_3_result IMPLEMENTATION.
                                            i_message_handler = i_message_handler
                                  IMPORTING e_transition      = e_transition ).
 
-    " Simulation: only the step is saved, never the changes of the transition
-    IF i_state-Simulation = abap_true.
+    DATA(findings) = has_findings( i_class_name      = i_state-FactoryClassName
+                                   i_start_state     = i_state-State
+                                   i_end_state       = r_state-State
+                                   i_message_handler = i_message_handler ).
+
+    " Simulation or end with an error: only the step is saved, never the changes of the transition
+    IF i_state-Simulation = abap_true
+       OR ( findings = abap_true AND r_state-State <> i_state-State ).
       ROLLBACK ENTITIES.
       ROLLBACK WORK.
     ENDIF.
 
-    IF has_findings( i_start_state     = i_state-State
-                     i_end_state       = r_state-State
-                     i_message_handler = i_message_handler ) = abap_true.
+    IF findings = abap_true.
       r_state = mo_step_writer->write( i_start_state     = i_state-State
                                        i_state           = mo_step_writer->with_next_retry( r_state )
                                        i_header          = zcl_prc_step_header=>for_findings( i_message_handler )
