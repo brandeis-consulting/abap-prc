@@ -149,9 +149,15 @@ CLASS zcl_prc_process_loader IMPLEMENTATION.
                                          i_reason     = `ZIF_PRC_PROCESS is not implemented` ).
         ENDIF.
 
-      CATCH cx_sy_rtti_syntax_error cx_sy_rtti_type_not_released INTO DATA(lx_rtti).
-        " The class pool has a syntax error (also in a local transition handler), or the class
-        " may not be used from ABAP Cloud (Standard ABAP without release contract C1)
+      CATCH cx_sy_rtti_type_not_released.
+        " Standard ABAP without release contract C1: may not be used from ABAP Cloud
+        " Process class &1 is not released for ABAP Cloud: release it with C1
+        r_check-error = VALUE #( msgty = 'E'
+                                 msgid = 'ZPRC_PROCESS_MESSAGE'
+                                 msgno = '035'
+                                 msgv1 = i_class_name ).
+      CATCH cx_sy_rtti_syntax_error INTO DATA(lx_rtti).
+        " The class pool has a syntax error (also in a local transition handler)
         r_check-error = error_message( i_class_name = i_class_name
                                        i_reason     = lx_rtti->get_text( ) ).
     ENDTRY.

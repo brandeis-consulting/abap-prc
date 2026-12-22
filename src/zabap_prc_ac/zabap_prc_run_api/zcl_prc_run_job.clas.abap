@@ -503,16 +503,21 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
           WITH i_message-msgv1 i_message-msgv2 i_message-msgv3 i_message-msgv4.
   ENDMETHOD.
   METHOD _check_process.
+    DATA error TYPE symsg.
+
     DATA(process) = get_process( ).
-    DATA(error) = zcl_prc_process_loader=>check_process_name( i_class_name   = process-factory_class
-                                                              i_process_name = process-name ).
+    " Without a usable class every object would fail: stop before anything is selected
+    zcl_prc_process_loader=>get_process( EXPORTING i_class_name = process-factory_class
+                                         IMPORTING e_error      = error ).
+    IF error IS INITIAL.
+      error = zcl_prc_process_loader=>check_process_name( i_class_name   = process-factory_class
+                                                          i_process_name = process-name ).
+    ENDIF.
     IF error IS NOT INITIAL.
       abort_run( error ).
     ENDIF.
   ENDMETHOD.
   METHOD _check_simulation.
-    DATA load_error TYPE symsg.
-
     SELECT SINGLE FROM ZI_PRC_Run WITH PRIVILEGED ACCESS
       FIELDS Simulation
       WHERE UUID = @mv_current_run_uuid
@@ -522,14 +527,10 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
     ENDIF.
 
     DATA(process) = get_process( ).
-    DATA(process_instance) = zcl_prc_process_loader=>get_process( EXPORTING i_class_name = process-factory_class
-                                                                  IMPORTING e_error      = load_error ).
-    IF load_error IS NOT INITIAL.
-      abort_run( load_error ).
-    ENDIF.
-
-    DATA(not_allowed) = zcl_prc_simulation=>check( i_process    = process_instance
-                                                   i_class_name = process-factory_class ).
+    " The class can be loaded: checked in _CHECK_PROCESS
+    DATA(not_allowed) = zcl_prc_simulation=>check(
+                            i_process    = zcl_prc_process_loader=>get_process( process-factory_class )
+                            i_class_name = process-factory_class ).
     IF not_allowed IS NOT INITIAL.
       abort_run( not_allowed ).
     ENDIF.
@@ -574,6 +575,12 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
                                                          variable_1 = start-msgv1
                                                          variable_2 = start-msgv2
                                                          variable_3 = start-msgv3 ) ).
+          IF total_number = 0 AND i_reason IS INITIAL.
+            " Nothing selected, nothing to do
+            log->add_item( cl_bali_message_setter=>create( severity = if_bali_constants=>c_severity_status
+                                                           id       = co_message_class
+                                                           number   = '016' ) ).
+          ENDIF.
 
           " The messages of all packages of the run, as written by the step log
           TRY.
