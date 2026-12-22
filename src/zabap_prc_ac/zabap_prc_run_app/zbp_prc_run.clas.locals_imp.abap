@@ -36,10 +36,21 @@ CLASS lhc_Run DEFINITION INHERITING FROM cl_abap_behavior_handler.
       IMPORTING keys REQUEST requested_authorizations FOR Run RESULT result.
     METHODS precheck_create FOR PRECHECK
       IMPORTING entities FOR CREATE Run.
+    METHODS precheck_update FOR PRECHECK
+      IMPORTING entities FOR UPDATE Run.
+    METHODS precheck_create_parameter FOR PRECHECK
+      IMPORTING entities FOR CREATE Run\_Parameter.
     METHODS precheck_initiaterun FOR PRECHECK
       IMPORTING keys FOR ACTION Run~initiateRun.
     METHODS initiaterun FOR MODIFY IMPORTING keys FOR ACTION run~initiaterun.
     METHODS triggerChangedEvent FOR MODIFY keys FOR ACTION Run~triggerChangedEvent.
+
+    TYPES ty_run_update TYPE STRUCTURE FOR UPDATE zr_prc_runtp\\Run.
+
+    "! First of the requested fields that only the run job sets; initial if there is none.
+    "! Fields of extensions are not in the list.
+    METHODS _get_engine_field IMPORTING i_control      TYPE ty_run_update-%control
+                              RETURNING VALUE(r_field) TYPE string.
 
     "! Delete authorization of a run: ZPRC_RUN 06 for its application and, because
     "! its processed objects go with it, ZPRC_PROC 06 for each of their processes
@@ -94,6 +105,8 @@ CLASS lhc_Run IMPLEMENTATION.
   METHOD precheck_create.
     " Everybody may call create, the application name decides (ZPRC_RUN, activity 01).
     " The framework calls in privileged mode, so the check only applies to direct callers.
+    cl_abap_behv_aux=>get_current_context( IMPORTING privileged = DATA(privileged) ).
+
     LOOP AT entities INTO DATA(entity).
       IF zcl_prc_auth_run=>is_authorized( i_application_name = entity-ApplicationName
                                           i_activity         = zcl_prc_auth_run=>co_activity-create ) = abap_false.
@@ -104,8 +117,84 @@ CLASS lhc_Run IMPLEMENTATION.
                                             severity = if_abap_behv_message=>severity-error
                                             v1       = entity-ApplicationName ) )
                TO reported-run.
+        CONTINUE.
+      ENDIF.
+
+      DATA(field) = _get_engine_field( CORRESPONDING #( entity-%control ) ).
+      IF privileged = abap_false AND field IS NOT INITIAL.
+        APPEND VALUE #( %cid = entity-%cid ) TO failed-run.
+        " Field &1 is set by ABAP-PRC and cannot be changed directly
+        APPEND VALUE #( %cid = entity-%cid
+                        %msg = new_message( id       = 'ZPRC_PROCESS_MESSAGE'
+                                            number   = '034'
+                                            severity = if_abap_behv_message=>severity-error
+                                            v1       = field ) )
+               TO reported-run.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD precheck_update.
+    " The run job updates its run in privileged mode
+    cl_abap_behv_aux=>get_current_context( IMPORTING privileged = DATA(privileged) ).
+    IF privileged = abap_true.
+      RETURN.
+    ENDIF.
+
+    LOOP AT entities INTO DATA(entity).
+      DATA(field) = _get_engine_field( entity-%control ).
+      IF field IS NOT INITIAL.
+        APPEND VALUE #( %tky = entity-%tky
+                        %cid = entity-%cid_ref ) TO failed-run.
+        " Field &1 is set by ABAP-PRC and cannot be changed directly
+        APPEND VALUE #( %tky = entity-%tky
+                        %cid = entity-%cid_ref
+                        %msg = new_message( id       = 'ZPRC_PROCESS_MESSAGE'
+                                            number   = '034'
+                                            severity = if_abap_behv_message=>severity-error
+                                            v1       = field ) )
+               TO reported-run.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD precheck_create_parameter.
+    " The parameters document how the run was started: written by the run job in privileged mode
+    cl_abap_behv_aux=>get_current_context( IMPORTING privileged = DATA(privileged) ).
+    IF privileged = abap_true.
+      RETURN.
+    ENDIF.
+
+    LOOP AT entities INTO DATA(entity).
+      LOOP AT entity-%target INTO DATA(parameter).
+        APPEND VALUE #( %cid = parameter-%cid ) TO failed-runparameter.
+        " Field &1 is set by ABAP-PRC and cannot be changed directly
+        APPEND VALUE #( %cid = parameter-%cid
+                        %msg = new_message( id       = 'ZPRC_PROCESS_MESSAGE'
+                                            number   = '034'
+                                            severity = if_abap_behv_message=>severity-error
+                                            v1       = 'ParameterName' ) )
+               TO reported-runparameter.
+      ENDLOOP.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD _get_engine_field.
+    r_field = COND #( WHEN i_control-ExecutionStatus  = if_abap_behv=>mk-on THEN `ExecutionStatus`
+                      WHEN i_control-CreatedBy        = if_abap_behv=>mk-on THEN `CreatedBy`
+                      WHEN i_control-JobStart         = if_abap_behv=>mk-on THEN `JobStart`
+                      WHEN i_control-JobEnd           = if_abap_behv=>mk-on THEN `JobEnd`
+                      WHEN i_control-JobID            = if_abap_behv=>mk-on THEN `JobID`
+                      WHEN i_control-JobCount         = if_abap_behv=>mk-on THEN `JobCount`
+                      WHEN i_control-Simulation       = if_abap_behv=>mk-on THEN `Simulation`
+                      WHEN i_control-TotalNumber      = if_abap_behv=>mk-on THEN `TotalNumber`
+                      WHEN i_control-MessageClass     = if_abap_behv=>mk-on THEN `MessageClass`
+                      WHEN i_control-MessageNumber    = if_abap_behv=>mk-on THEN `MessageNumber`
+                      WHEN i_control-MessageVariable1 = if_abap_behv=>mk-on THEN `MessageVariable1`
+                      WHEN i_control-MessageVariable2 = if_abap_behv=>mk-on THEN `MessageVariable2`
+                      WHEN i_control-MessageVariable3 = if_abap_behv=>mk-on THEN `MessageVariable3`
+                      WHEN i_control-MessageVariable4 = if_abap_behv=>mk-on THEN `MessageVariable4`
+                      WHEN i_control-MessageText      = if_abap_behv=>mk-on THEN `MessageText` ).
   ENDMETHOD.
 
   METHOD precheck_initiaterun.

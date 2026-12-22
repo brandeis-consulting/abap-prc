@@ -23,7 +23,8 @@ authorization master ( instance )
   // No "authorization : none" on create: not supported in S/4HANA 2023. Without global
   // authorization, create is not subject to the instance authorization anyway.
   create ( precheck );
-  update;
+  // The precheck protects what the run job writes: changed with PRIVILEGED only
+  update ( precheck );
   delete;
   field ( readonly, numbering : managed ) UUID;
   field ( mandatory : create, readonly : update ) ApplicationName;
@@ -33,7 +34,7 @@ authorization master ( instance )
   static factory action ( precheck, authorization : none ) initiateRun parameter ZA_PRC_InitiateRunParameter [1];
   action triggerChangedEvent;
 
-  association _Parameter { create; }
+  association _Parameter { create ( precheck ); }
 
   mapping for zprc_run
   corresponding extensible

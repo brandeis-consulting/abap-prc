@@ -29,7 +29,8 @@ authorization master ( instance )
   field ( readonly ) Simulation;
 
   internal create;
-  update;
+  // The precheck protects what the processing engine writes: changed with PRIVILEGED only
+  update ( precheck );
   delete;
 
   // Everybody may call it, the precheck checks the process name (ZPRC_PROC, activity 01)
@@ -39,7 +40,8 @@ authorization master ( instance )
   action triggerChangedEvent;
   side effects { action resumeProcessing affects $self; }
 
-  association _ProcessedStep { create; }
+  // Steps and messages are the processing history: only the processing engine writes them
+  association _ProcessedStep { internal create; }
 
   mapping for zprc_proc_object corresponding extensible
     {
@@ -79,10 +81,10 @@ authorization dependent by _ProcessedObject
   // Header of the step = its message with IsHeader = 'X', not persisted with the step
   field ( readonly ) MessageText, MessageClass, MessageNumber, MessageSeverity, MessageVariable1,
                      MessageVariable2, MessageVariable3, MessageVariable4, MessageSeverityCode;
-  update;
-  delete;
+  internal update;
+  internal delete;
   association _ProcessedObject;
-  association _ProcessedMessage { create; }
+  association _ProcessedMessage { internal create; }
 
   mapping for zprc_proc_step corresponding extensible
     {
@@ -107,8 +109,8 @@ authorization dependent by _ProcessedObject
   field ( readonly ) ProcessedStepUUID, ProcessedObjectUUID;
   // States of the step, not persisted with the message
   field ( readonly ) StartState, EndState;
-  update;
-  delete;
+  internal update;
+  internal delete;
   association _ProcessedStep;
   association _ProcessedObject;
 

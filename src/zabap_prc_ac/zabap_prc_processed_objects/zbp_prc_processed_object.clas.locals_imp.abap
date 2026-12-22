@@ -32,7 +32,15 @@ CLASS lhc_ProcessedObject DEFINITION INHERITING FROM cl_abap_behavior_handler.
     METHODS triggerChangedEvent FOR MODIFY IMPORTING keys FOR ACTION ProcessedObject~triggerChangedEvent.
     METHODS get_instance_features FOR INSTANCE FEATURES IMPORTING keys REQUEST requested_features FOR ProcessedObject RESULT result.
 
-    TYPES tt_run_uuids TYPE STANDARD TABLE OF zr_prc_processedobjecttp-RunUUID WITH EMPTY KEY.
+    METHODS precheck_update FOR PRECHECK IMPORTING entities FOR UPDATE ProcessedObject.
+
+    TYPES ty_object_update TYPE STRUCTURE FOR UPDATE zr_prc_processedobjecttp\\ProcessedObject.
+    TYPES tt_run_uuids     TYPE STANDARD TABLE OF zr_prc_processedobjecttp-RunUUID WITH EMPTY KEY.
+
+    "! First of the requested fields that only the processing engine sets; initial if there is
+    "! none. Fields of extensions are not in the list.
+    METHODS _get_engine_field IMPORTING i_control      TYPE ty_object_update-%control
+                              RETURNING VALUE(r_field) TYPE string.
 
     "! Those of the runs the caller may add objects to: the run exists, also if it was only
     "! created in the current LUW, and the caller may start runs of its application (ZPRC_RUN 01).
@@ -171,6 +179,45 @@ CLASS lhc_ProcessedObject IMPLEMENTATION.
                TO reported-processedobject.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD precheck_update.
+    " The processing engine does not update by EML; other writers need PRIVILEGED
+    cl_abap_behv_aux=>get_current_context( IMPORTING privileged = DATA(privileged) ).
+    IF privileged = abap_true.
+      RETURN.
+    ENDIF.
+
+    LOOP AT entities INTO DATA(entity).
+      DATA(field) = _get_engine_field( entity-%control ).
+      IF field IS NOT INITIAL.
+        APPEND VALUE #( %tky = entity-%tky
+                        %cid = entity-%cid_ref ) TO failed-processedobject.
+        " Field &1 is set by ABAP-PRC and cannot be changed directly
+        APPEND VALUE #( %tky = entity-%tky
+                        %cid = entity-%cid_ref
+                        %msg = new_message( id       = 'ZPRC_PROCESS_MESSAGE'
+                                            number   = '034'
+                                            severity = if_abap_behv_message=>severity-error
+                                            v1       = field ) )
+               TO reported-processedobject.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD _get_engine_field.
+    r_field = COND #( WHEN i_control-State                       = if_abap_behv=>mk-on THEN `State`
+                      WHEN i_control-PayloadJson                 = if_abap_behv=>mk-on THEN `PayloadJson`
+                      WHEN i_control-MailAddress                 = if_abap_behv=>mk-on THEN `MailAddress`
+                      WHEN i_control-RetryCount                  = if_abap_behv=>mk-on THEN `RetryCount`
+                      WHEN i_control-RetryDateTime               = if_abap_behv=>mk-on THEN `RetryDateTime`
+                      WHEN i_control-DoNotProcessBefore          = if_abap_behv=>mk-on THEN `DoNotProcessBefore`
+                      WHEN i_control-LatestStepUUID              = if_abap_behv=>mk-on THEN `LatestStepUUID`
+                      WHEN i_control-StepTotal                   = if_abap_behv=>mk-on THEN `StepTotal`
+                      WHEN i_control-QueueID                     = if_abap_behv=>mk-on THEN `QueueID`
+                      WHEN i_control-QueuePosition               = if_abap_behv=>mk-on THEN `QueuePosition`
+                      WHEN i_control-ExternalProcessedObjectID   = if_abap_behv=>mk-on THEN `ExternalProcessedObjectID`
+                      WHEN i_control-ExternalProcessedObjectUUID = if_abap_behv=>mk-on THEN `ExternalProcessedObjectUUID` ).
   ENDMETHOD.
 
   METHOD _get_allowed_runs.

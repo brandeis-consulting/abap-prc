@@ -188,6 +188,12 @@
      <MSGNR>033</MSGNR>
      <TEXT>Process class &amp;1 needs a public constant CO_PROCESS_NAME</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
+     <MSGNR>034</MSGNR>
+     <TEXT>Field &amp;1 is set by ABAP-PRC and cannot be changed directly</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>

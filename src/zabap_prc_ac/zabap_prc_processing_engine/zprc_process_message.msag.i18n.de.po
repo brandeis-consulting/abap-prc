@@ -21,6 +21,10 @@ msgstr "Ende mit Fehler nur für Prozesse mit START und FINISHED (&1)"
 msgid "Error analysis: &1&2&3&4"
 msgstr "Fehleranalyse: &1&2&3&4"
 
+#: MESS/ZPRC_PROCESS_MESSAGE034/TEXT, maxlen=73
+msgid "Field &1 is set by ABAP-PRC and cannot be changed directly"
+msgstr "Feld &1 wird von ABAP-PRC gesetzt und ist nicht direkt änderbar"
+
 #: MESS/ZPRC_PROCESS_MESSAGE010/TEXT, maxlen=73
 msgid "Lock object &1 is not available"
 msgstr "Sperrobjekt &1 ist nicht verfügbar"
