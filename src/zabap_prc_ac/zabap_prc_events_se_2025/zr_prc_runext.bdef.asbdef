@@ -3,7 +3,19 @@ extension implementation in class zbp_r_prc_runext unique;
 extend behavior for ZR_PRC_RunTP
 {
 
+  // The run itself changed (start, end, abort): everything is read again
   event zz_runChanged for side effects;
-  side effects { event zz_runChanged affects $self; }
+  // An object of the run was processed: only the derived figures and the lists of
+  // objects are read again. Raised once per object, so the whole page must not follow it.
+  event zz_runProgressed for side effects;
+
+  side effects
+  {
+    event zz_runChanged affects $self;
+    event zz_runProgressed affects field CurrentlyProcessedNumber, field MessageSeverity,
+                                   field NumberOfErrors, field SeverityCodeError,
+                                   field NumberOfSuccess, field SeverityCodeSuccess,
+                                   entity _ProcessedObjectsErrors, entity _ProcessedObjectsSuccess;
+  }
 
 }

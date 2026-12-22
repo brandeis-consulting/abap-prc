@@ -15,7 +15,7 @@ CLASS lcl_buffer DEFINITION FINAL.
 
     "! Jobs to schedule in the save, one per run created by initiateRun
     CLASS-DATA initiate_run          TYPE tt_initiate_run.
-    "! Runs whose changed event is raised in the save, without a change of their own
+    "! Runs whose progress event is raised in the save, without a change of their own
     CLASS-DATA trigger_changed_event TYPE tt_uuids.
 
     CLASS-METHODS clear.
@@ -439,16 +439,22 @@ CLASS lsc_saver IMPLEMENTATION.
 
     IF update-run IS NOT INITIAL OR lcl_buffer=>trigger_changed_event IS NOT INITIAL.
       TRY.
-          " Changed runs plus runs whose event was triggered explicitly.
           " Same type as ZBP_R_PRC_RUNEXT=>TT_UUIDS - the dynamic call needs a compatible table
-          DATA event_uuids TYPE STANDARD TABLE OF sysuuid_x16 WITH EMPTY KEY.
-          event_uuids = VALUE #( BASE VALUE #( FOR k IN update-run ( k-uuid ) )
-                                 FOR uuid IN lcl_buffer=>trigger_changed_event ( uuid ) ).
+          DATA changed    TYPE STANDARD TABLE OF sysuuid_x16 WITH EMPTY KEY.
+          DATA progressed TYPE STANDARD TABLE OF sysuuid_x16 WITH EMPTY KEY.
+          changed    = VALUE #( FOR k IN update-run ( k-uuid ) ).
+          progressed = VALUE #( FOR uuid IN lcl_buffer=>trigger_changed_event ( uuid ) ).
 
           " Dynamic: the event raiser exists only from 2025 (package ZABAP_PRC_EVENTS_SE_2025).
           " The parameter name is not checked by the compiler - keep it in sync with the class.
-          CALL METHOD ('ZBP_R_PRC_RUNEXT')=>('RAISE_RUN')
-            EXPORTING i_uuids = event_uuids.
+          IF changed IS NOT INITIAL.
+            CALL METHOD ('ZBP_R_PRC_RUNEXT')=>('RAISE_RUN')
+              EXPORTING i_uuids = changed.
+          ENDIF.
+          IF progressed IS NOT INITIAL.
+            CALL METHOD ('ZBP_R_PRC_RUNEXT')=>('RAISE_RUN_PROGRESS')
+              EXPORTING i_uuids = progressed.
+          ENDIF.
 
         CATCH cx_sy_dyn_call_illegal_class
               cx_sy_dyn_call_illegal_method ##NO_HANDLER.
