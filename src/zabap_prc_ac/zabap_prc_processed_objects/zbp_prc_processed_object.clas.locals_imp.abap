@@ -32,10 +32,12 @@ CLASS lhc_ProcessedObject DEFINITION INHERITING FROM cl_abap_behavior_handler.
     METHODS triggerChangedEvent FOR MODIFY IMPORTING keys FOR ACTION ProcessedObject~triggerChangedEvent.
     METHODS get_instance_features FOR INSTANCE FEATURES IMPORTING keys REQUEST requested_features FOR ProcessedObject RESULT result.
 
-    "! Checks whether the caller may add objects to a run: the run exists, also if it was only
+    TYPES tt_run_uuids TYPE STANDARD TABLE OF zr_prc_processedobjecttp-RunUUID WITH EMPTY KEY.
+
+    "! Those of the runs the caller may add objects to: the run exists, also if it was only
     "! created in the current LUW, and the caller may start runs of its application (ZPRC_RUN 01).
-    METHODS _is_run_allowed IMPORTING i_run_uuid       TYPE zr_prc_processedobjecttp-RunUUID
-                            RETURNING VALUE(r_allowed) TYPE abap_bool.
+    METHODS _get_allowed_runs IMPORTING i_run_uuids   TYPE tt_run_uuids
+                              RETURNING VALUE(r_runs) TYPE tt_run_uuids.
 ENDCLASS.
 
 
@@ -115,6 +117,9 @@ CLASS lhc_ProcessedObject IMPLEMENTATION.
     " Privileged callers pass, because ZPRC_PROC is in the authorization context.
     " The run is checked for all others only: the run job is privileged and passes its own run.
     cl_abap_behv_aux=>get_current_context( IMPORTING privileged = DATA(privileged) ).
+    IF privileged = abap_false.
+      DATA(allowed_runs) = _get_allowed_runs( VALUE #( FOR k IN keys ( k-%param-runUUID ) ) ).
+    ENDIF.
 
     LOOP AT keys INTO DATA(key).
       IF zcl_prc_auth_process=>is_authorized( i_process_name = key-%param-processName
@@ -131,7 +136,7 @@ CLASS lhc_ProcessedObject IMPLEMENTATION.
 
       IF     privileged = abap_false
          AND key-%param-runUUID IS NOT INITIAL
-         AND _is_run_allowed( key-%param-runUUID ) = abap_false.
+         AND NOT line_exists( allowed_runs[ table_line = key-%param-runUUID ] ).
         APPEND VALUE #( %cid = key-%cid ) TO failed-processedobject.
         " One message for both reasons: it does not tell whether a run exists
         APPEND VALUE #( %cid = key-%cid
@@ -163,18 +168,28 @@ CLASS lhc_ProcessedObject IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 
-  METHOD _is_run_allowed.
+  METHOD _get_allowed_runs.
+    DATA(run_uuids) = i_run_uuids.
+    DELETE run_uuids WHERE table_line IS INITIAL.
+    SORT run_uuids BY table_line.
+    DELETE ADJACENT DUPLICATES FROM run_uuids COMPARING table_line.
+    IF run_uuids IS INITIAL.
+      RETURN.
+    ENDIF.
+
     " Privileged read: whether the caller may display the run does not matter here
     READ ENTITIES OF zr_prc_runtp PRIVILEGED
          ENTITY Run
          FIELDS ( ApplicationName )
-         WITH VALUE #( ( %key-uuid = i_run_uuid ) )
+         WITH VALUE #( FOR run_uuid IN run_uuids ( %key-uuid = run_uuid ) )
          RESULT DATA(runs).
 
-    r_allowed = xsdbool(     runs IS NOT INITIAL
-                         AND zcl_prc_auth_run=>is_authorized(
-                                 i_application_name = runs[ 1 ]-ApplicationName
-                                 i_activity         = zcl_prc_auth_run=>co_activity-create ) = abap_true ).
+    LOOP AT runs INTO DATA(run).
+      IF zcl_prc_auth_run=>is_authorized( i_application_name = run-ApplicationName
+                                          i_activity         = zcl_prc_auth_run=>co_activity-create ) = abap_true.
+        APPEND run-uuid TO r_runs.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD createProcessedObject.
