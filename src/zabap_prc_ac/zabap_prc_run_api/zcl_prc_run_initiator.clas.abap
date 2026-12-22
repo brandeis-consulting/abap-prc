@@ -5,8 +5,10 @@
 "! the job template of the run job.
 "!
 "! No COMMIT: the run is saved and its job is scheduled with the commit of the
-"! caller's LUW. A rejected run (unknown template or parameter, no authorization)
-"! is not created; the reasons are returned to be passed on as REPORTED.
+"! caller's LUW. A rejected run (unknown parameter, unknown template or no
+"! authorization to schedule it) is not created; the reasons are returned to be passed
+"! on as REPORTED. The authorization ZPRC_RUN 01 for the application is checked by the
+"! run job: without it the run is created and then aborted (ZPRC_RUN/014).
 "!
 "! A simulation is decided by the run job (ZCL_PRC_RUN_JOB->IS_SIMULATION):
 "! pass the value as a parameter of the job like any other.
@@ -44,7 +46,7 @@ CLASS zcl_prc_run_initiator DEFINITION
                                    i_job_name          TYPE string
                                    i_job_template_name TYPE zif_prc_run=>ty_job_template_name
                          EXPORTING e_messages          TYPE tt_messages
-                         RETURNING VALUE(r_run_uuid)   TYPE zprc_run-uuid.
+                         RETURNING VALUE(r_run_uuid)   TYPE sysuuid_x16.
   PROTECTED SECTION.
 
   PRIVATE SECTION.

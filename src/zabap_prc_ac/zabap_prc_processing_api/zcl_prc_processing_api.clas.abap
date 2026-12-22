@@ -35,14 +35,14 @@ CLASS zcl_prc_processing_api DEFINITION
     "! Processes the due objects selected by the parameters in this session.
     "!
     "! @parameter i_parameters | UUIDs, process names, ignore retry scheduling.
-    METHODS process_synchronously       IMPORTING i_parameters TYPE zif_prc_processing_engine=>tt_parameters OPTIONAL.
+    METHODS process_synchronously       IMPORTING i_parameters TYPE if_apj_rt_exec_object=>tt_templ_val OPTIONAL.
 
     "! Schedules the processing via bgPF. No COMMIT: the commit of the caller's LUW
     "! starts it.
     "!
     "! @parameter i_parameters | UUIDs, process names, ignore retry scheduling.
     "! @raising   cx_bgmc      | bgPF could not be scheduled.
-    METHODS process_asynchronously_bgpf IMPORTING i_parameters TYPE zif_prc_processing_engine=>tt_parameters OPTIONAL
+    METHODS process_asynchronously_bgpf IMPORTING i_parameters TYPE if_apj_rt_exec_object=>tt_templ_val OPTIONAL
                                         RAISING   cx_bgmc.
 
     "! Schedules the processing as application job. No COMMIT: the job becomes
@@ -50,7 +50,7 @@ CLASS zcl_prc_processing_api DEFINITION
     "!
     "! @parameter i_parameters | UUIDs, process names, ignore retry scheduling.
     "! @raising   cx_apj_rt    | The job could not be scheduled.
-    METHODS process_asynchronously_job  IMPORTING i_parameters TYPE zif_prc_processing_engine=>tt_parameters OPTIONAL
+    METHODS process_asynchronously_job  IMPORTING i_parameters TYPE if_apj_rt_exec_object=>tt_templ_val OPTIONAL
                                         RAISING   cx_apj_rt.
 
     "! Creates processed objects in their start state, without processing them.
