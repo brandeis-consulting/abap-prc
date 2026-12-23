@@ -7,6 +7,8 @@
 // header of any type. An object with two errors has two rows, one per message group;
 // a message that the step has twice is one row.
 // Objects of a simulation run are shown with their run only: they cannot be resumed.
+// An aggregate has no data element: without the cast the service returns CreatedAt as a
+// number instead of a timestamp.
 define view entity ZI_PRC_LatestHeaderMessage
   as select from ZI_PRC_ProcessedObject  as ProcessedObject
     inner join   ZI_PRC_ProcessedMessage as Message on Message.ProcessedStepUUID = ProcessedObject.LatestStepUUID
@@ -27,8 +29,8 @@ define view entity ZI_PRC_LatestHeaderMessage
       Message.StartState,
       Message.EndState,
       Message.MessageSeverityCode,
-      max( Message.CreatedBy )              as CreatedBy,
-      max( Message.CreatedAt )              as CreatedAt
+      cast( max( Message.CreatedBy ) as abp_creation_user preserving type )   as CreatedBy,
+      cast( max( Message.CreatedAt ) as abp_creation_tstmpl preserving type ) as CreatedAt
 }
 where
   (
