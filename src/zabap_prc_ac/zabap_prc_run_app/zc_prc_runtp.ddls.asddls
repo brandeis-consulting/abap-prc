@@ -23,7 +23,7 @@ define root view entity ZC_PRC_RunTP
 
       ApplicationName,
       @Search.defaultSearchElement: true
-      @Search.fuzzinessThreshold: 0.9
+      @Search.fuzzinessThreshold: 0.7
       JobName,
       JobID,
       JobCount,
