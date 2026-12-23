@@ -200,6 +200,12 @@
      <MSGNR>035</MSGNR>
      <TEXT>Process class &amp;1 is not released for ABAP Cloud: release it with C1</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
+     <MSGNR>036</MSGNR>
+     <TEXT>COMMIT in the step: changes made before it cannot be rolled back</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>

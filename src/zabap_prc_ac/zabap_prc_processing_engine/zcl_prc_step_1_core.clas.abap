@@ -9,15 +9,35 @@
 "! process that may not run in a simulation, in every run a process that may
 "! not have a transition ending with an error (both ZCL_PRC_SIMULATION): the
 "! transition is not called.
+"!
+"! A commit in the transition is reported with the warning
+"! ZPRC_PROCESS_MESSAGE/036, once per step and also if the transition fails.
+"! It changes neither the outcome nor the header of the step.
 CLASS zcl_prc_step_1_core DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PUBLIC SECTION.
     INTERFACES zif_prc_processing_step.
 
+    "! @parameter i_commit_watch | Watch for a commit in the transition; unbound: not reported.
+    METHODS constructor IMPORTING i_commit_watch TYPE REF TO zif_prc_commit_watch OPTIONAL.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
+    DATA commit_watch TYPE REF TO zif_prc_commit_watch.
+
     METHODS create_process IMPORTING i_state          TYPE zif_prc_processing_engine=>ty_state
                            RETURNING VALUE(r_process) TYPE REF TO zif_prc_process.
+
+    "! Performs the transition and watches it for a commit.
+    METHODS perform_transition IMPORTING i_transition       TYPE REF TO zif_prc_transition_handler
+                                         i_start_state      TYPE zif_prc_process=>ty_state
+                                         i_message_handler  TYPE REF TO zif_prc_message_handler
+                               CHANGING  c_payload_json     TYPE zprc_payload_json
+                               RETURNING VALUE(r_end_state) TYPE zif_prc_process=>ty_state
+                               RAISING   zcx_prc_unit_of_work_failed.
+
+    "! Ends watching and adds the warning if the transition committed.
+    METHODS warn_on_commit IMPORTING i_message_handler TYPE REF TO zif_prc_message_handler.
 
     "! The end state is the unique target of the start state; with several
     "! targets the transition has to propose one of them.
@@ -30,6 +50,11 @@ ENDCLASS.
 
 
 CLASS zcl_prc_step_1_core IMPLEMENTATION.
+
+  METHOD constructor.
+    commit_watch = i_commit_watch.
+  ENDMETHOD.
+
 
   METHOD zif_prc_processing_step~execute.
     CLEAR e_transition.
@@ -66,13 +91,47 @@ CLASS zcl_prc_step_1_core IMPLEMENTATION.
 
     " The transition works on a copy of the payload: taken over only if it succeeds
     DATA(payload_json) = i_state-PayloadJson.
-    DATA(proposed_end_state) = e_transition->perform_transition( EXPORTING i_start_state  = i_state-State
-                                                                 CHANGING  c_payload_json = payload_json ).
+    DATA(proposed_end_state) = perform_transition( EXPORTING i_transition      = e_transition
+                                                             i_start_state     = i_state-State
+                                                             i_message_handler = i_message_handler
+                                                   CHANGING  c_payload_json    = payload_json ).
 
     r_state-PayloadJson = payload_json.
     r_state-State       = get_end_state( i_process            = process
                                          i_state              = i_state
                                          i_proposed_end_state = proposed_end_state ).
+  ENDMETHOD.
+
+
+  METHOD perform_transition.
+    IF commit_watch IS BOUND.
+      commit_watch->start( ).
+    ENDIF.
+    TRY.
+        r_end_state = i_transition->perform_transition( EXPORTING i_start_state  = i_start_state
+                                                        CHANGING  c_payload_json = c_payload_json ).
+      CLEANUP.
+        " A failed transition: the exception goes on to the outer layers
+        warn_on_commit( i_message_handler ).
+    ENDTRY.
+    warn_on_commit( i_message_handler ).
+  ENDMETHOD.
+
+
+  METHOD warn_on_commit.
+    IF commit_watch IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    IF commit_watch->stop( ) = abap_false.
+      RETURN.
+    ENDIF.
+    TRY.
+        " COMMIT in the step: changes made before it cannot be rolled back
+        MESSAGE w036(zprc_process_message) INTO DATA(text) ##NEEDED.
+        i_message_handler->add_message_from_sy( ).
+      CATCH zcx_prc_unit_of_work_failed ##NO_HANDLER.
+        " A warning never fails the step
+    ENDTRY.
   ENDMETHOD.
 
 

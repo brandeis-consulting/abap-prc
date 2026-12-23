@@ -23,6 +23,10 @@ CLASS zcl_prc_step_factory DEFINITION PUBLIC FINAL CREATE PRIVATE.
     "! ABAP implementation does not exist (ABAP Cloud, BTP).
     CLASS-METHODS create_dump_finder RETURNING VALUE(r_finder) TYPE REF TO zif_prc_dump_finder.
 
+    "! Watch for a commit in a transition; unbound where the Standard ABAP
+    "! implementation does not exist (ABAP Cloud, BTP).
+    CLASS-METHODS create_commit_watch RETURNING VALUE(r_watch) TYPE REF TO zif_prc_commit_watch.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
     CLASS-METHODS create_step_writer RETURNING VALUE(r_step_writer) TYPE REF TO zcl_prc_step_writer.
@@ -61,7 +65,7 @@ CLASS zcl_prc_step_factory IMPLEMENTATION.
                                                      i_inner       = NEW zcl_prc_step_3_result(
                                                                        i_step_writer = step_writer
                                                                        i_inner       = NEW zcl_prc_step_2_simulation(
-                                                                                         NEW zcl_prc_step_1_core( ) ) ) ) ) ) ).
+                                                                                         NEW zcl_prc_step_1_core( create_commit_watch( ) ) ) ) ) ) ) ).
   ENDMETHOD.
 
 
@@ -72,6 +76,17 @@ CLASS zcl_prc_step_factory IMPLEMENTATION.
         CREATE OBJECT r_finder TYPE (implementation).
       CATCH cx_sy_create_object_error ##NO_HANDLER.
         " Not available: the step carries the hint message only
+    ENDTRY.
+  ENDMETHOD.
+
+
+  METHOD create_commit_watch.
+    " The name is taken at runtime on purpose: the implementation is Standard ABAP
+    DATA(implementation) = zif_prc_commit_watch=>co_implementation.
+    TRY.
+        CREATE OBJECT r_watch TYPE (implementation).
+      CATCH cx_sy_create_object_error ##NO_HANDLER.
+        " Not available: a commit in a transition is not reported
     ENDTRY.
   ENDMETHOD.
 

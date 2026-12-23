@@ -9,6 +9,10 @@ msgstr ""
 msgid "&1 of &2 objects not resumed (no authorization or locked)"
 msgstr "&1 von &2 Objekten nicht fortgesetzt (keine Berechtigung oder gesperrt)"
 
+#: MESS/ZPRC_PROCESS_MESSAGE036/TEXT, maxlen=73
+msgid "COMMIT in the step: changes made before it cannot be rolled back"
+msgstr "COMMIT im Schritt: Änderungen davor lassen sich nicht zurückrollen"
+
 #: MESS/ZPRC_PROCESS_MESSAGE030/TEXT, maxlen=73
 msgid "Changes of this step were rolled back"
 msgstr "Änderungen dieses Schritts wurden zurückgerollt"
