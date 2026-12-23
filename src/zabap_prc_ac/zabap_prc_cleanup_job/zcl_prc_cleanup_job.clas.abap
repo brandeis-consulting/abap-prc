@@ -16,6 +16,7 @@
 "! activity 06 whose objects all belong to such processes.
 "! Application logs are not deleted here: they get an expiry date when created.
 "! The job writes the numbers of objects and runs to its job log, also when simulating.
+"! A retention period below one day is rejected: it would delete all finished data.
 CLASS zcl_prc_cleanup_job DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -40,7 +41,8 @@ CLASS zcl_prc_cleanup_job DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! Deletes (or only counts) the data older than the retention period that the
     "! user is authorized to delete.
     "!
-    "! @parameter i_days          | Retention period in days since the last change
+    "! @parameter i_days          | Retention period in days since the last change; below
+    "!                              one day nothing is deleted or counted
     "! @parameter i_process_names | Only objects of these processes (empty: all); a run
     "!                              qualifies only if all its objects are in the range
     "! @parameter i_simulate      | Count only, delete nothing
@@ -52,7 +54,13 @@ CLASS zcl_prc_cleanup_job DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
+    CONSTANTS co_minimum_days TYPE i VALUE 1.
+
     TYPES tt_uuid_range TYPE RANGE OF sysuuid_x16.
+
+    "! Error message if the retention period is too short, otherwise initial
+    METHODS _check_days IMPORTING i_days           TYPE i
+                        RETURNING VALUE(r_message) TYPE symsg.
 
     "! Data last changed before this time (UTC) is older than the retention period
     METHODS _threshold IMPORTING i_days             TYPE i
@@ -65,7 +73,8 @@ CLASS zcl_prc_cleanup_job DEFINITION PUBLIC FINAL CREATE PUBLIC.
                             RETURNING VALUE(r_message) TYPE symsg.
 
     "! Writes the message to the application log assigned to the job
-    METHODS _write_job_log IMPORTING i_message TYPE symsg.
+    METHODS _write_job_log IMPORTING i_message  TYPE symsg
+                                     i_severity TYPE if_bali_constants=>ty_severity DEFAULT if_bali_constants=>c_severity_status.
 
     "! Restricts the selected process names to the processes the user may delete
     "! (ZPRC_PROC, ZPRCNAME, activity 06). If none is authorized, the result is a
@@ -121,10 +130,27 @@ CLASS zcl_prc_cleanup_job IMPLEMENTATION.
       ENDCASE.
     ENDLOOP.
 
+    DATA(ls_error) = _check_days( lv_days ).
+    IF ls_error IS NOT INITIAL.
+      _write_job_log( i_message  = ls_error
+                      i_severity = if_bali_constants=>c_severity_error ).
+      RAISE EXCEPTION TYPE cx_apj_rt_content
+            MESSAGE ID ls_error-msgid TYPE 'E' NUMBER ls_error-msgno
+            WITH ls_error-msgv1 ls_error-msgv2 ls_error-msgv3 ls_error-msgv4.
+    ENDIF.
+
     DATA(ls_result) = cleanup( i_days = lv_days i_process_names = lt_names i_simulate = lv_simulate ).
     _write_job_log( _result_message( i_days     = lv_days
                                      i_simulate = lv_simulate
                                      i_result   = ls_result ) ).
+  ENDMETHOD.
+
+
+  METHOD _check_days.
+    IF i_days < co_minimum_days.
+      " 020 Nothing deleted: the retention period must be at least 1 day, not &1
+      r_message = VALUE #( msgid = 'ZPRC_RUN' msgno = '020' msgv1 = |{ i_days }| ).
+    ENDIF.
   ENDMETHOD.
 
 
@@ -157,7 +183,7 @@ CLASS zcl_prc_cleanup_job IMPLEMENTATION.
                                                           external_id = 'ZCL_PRC_CLEANUP_JOB'
                              )->set_expiry( expiry_date       = lv_expiry
                                             keep_until_expiry = abap_true ) ).
-        lo_log->add_item( cl_bali_message_setter=>create( severity   = if_bali_constants=>c_severity_status
+        lo_log->add_item( cl_bali_message_setter=>create( severity   = i_severity
                                                           id         = i_message-msgid
                                                           number     = i_message-msgno
                                                           variable_1 = i_message-msgv1
@@ -167,12 +193,17 @@ CLASS zcl_prc_cleanup_job IMPLEMENTATION.
         cl_bali_log_db=>get_instance( )->save_log_2nd_db_connection( log                        = lo_log
                                                                      assign_to_current_appl_job = abap_true ).
       CATCH cx_bali_runtime ##NO_HANDLER.
-        " The data is deleted, only the message is missing
+        " Only the message is missing, the result of the job is the same
     ENDTRY.
   ENDMETHOD.
 
 
   METHOD cleanup.
+    " Also for callers other than the job
+    IF _check_days( i_days ) IS NOT INITIAL.
+      RETURN.
+    ENDIF.
+
     DATA(lv_threshold) = _threshold( i_days ).
 
     " The check is here and not in EXECUTE, because CLEANUP is public: every caller

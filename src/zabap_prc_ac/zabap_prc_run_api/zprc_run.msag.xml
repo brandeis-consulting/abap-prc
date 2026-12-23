@@ -122,6 +122,12 @@
      <MSGNR>019</MSGNR>
      <TEXT>Simulation, last change before &amp;1 (&amp;2 days): objects &amp;3, runs &amp;4</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_RUN</ARBGB>
+     <MSGNR>020</MSGNR>
+     <TEXT>Nothing deleted: the retention period must be at least 1 day, not &amp;1</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>

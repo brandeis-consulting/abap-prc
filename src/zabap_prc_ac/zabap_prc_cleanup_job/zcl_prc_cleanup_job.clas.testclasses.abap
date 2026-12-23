@@ -1,5 +1,6 @@
 CLASS ltc_result_message DEFINITION DEFERRED.
-CLASS zcl_prc_cleanup_job DEFINITION LOCAL FRIENDS ltc_result_message.
+CLASS ltc_check_days DEFINITION DEFERRED.
+CLASS zcl_prc_cleanup_job DEFINITION LOCAL FRIENDS ltc_result_message ltc_check_days.
 
 "! The numbers in the job log; the clean-up itself: ZCL_PRC_TEST_CLEANUP
 CLASS ltc_result_message DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
@@ -33,6 +34,36 @@ CLASS ltc_result_message IMPLEMENTATION.
 
   METHOD simulated.
     cl_abap_unit_assert=>assert_equals( act = message( abap_true )-msgno exp = '019' ).
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+"! The shortest retention period is one day
+CLASS ltc_check_days DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  PRIVATE SECTION.
+    METHODS zero_rejected     FOR TESTING.
+    METHODS negative_rejected FOR TESTING.
+    METHODS one_day_accepted  FOR TESTING.
+ENDCLASS.
+
+
+CLASS ltc_check_days IMPLEMENTATION.
+
+  METHOD zero_rejected.
+    cl_abap_unit_assert=>assert_equals( act = NEW zcl_prc_cleanup_job( )->_check_days( 0 )
+                                        exp = VALUE symsg( msgid = 'ZPRC_RUN' msgno = '020' msgv1 = '0' ) ).
+  ENDMETHOD.
+
+
+  METHOD negative_rejected.
+    cl_abap_unit_assert=>assert_equals( act = NEW zcl_prc_cleanup_job( )->_check_days( -5 )
+                                        exp = VALUE symsg( msgid = 'ZPRC_RUN' msgno = '020' msgv1 = '-5' ) ).
+  ENDMETHOD.
+
+
+  METHOD one_day_accepted.
+    cl_abap_unit_assert=>assert_initial( NEW zcl_prc_cleanup_job( )->_check_days( 1 ) ).
   ENDMETHOD.
 
 ENDCLASS.

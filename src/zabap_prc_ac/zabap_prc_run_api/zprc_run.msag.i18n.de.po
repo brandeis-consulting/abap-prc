@@ -25,6 +25,10 @@ msgstr "Jobvorlage &1 existiert nicht oder Sie dürfen sie nicht einplanen"
 msgid "No authorization to start runs of application &1"
 msgstr "Keine Berechtigung, Runs der Anwendung &1 zu starten"
 
+#: MESS/ZPRC_RUN 020/TEXT, maxlen=73
+msgid "Nothing deleted: the retention period must be at least 1 day, not &1"
+msgstr "Nichts gelöscht: Aufbewahrungsdauer muss mindestens 1 Tag sein, nicht &1"
+
 #: MESS/ZPRC_RUN 016/TEXT, maxlen=73
 msgid "Nothing selected, nothing to do"
 msgstr "Nichts selektiert, nichts zu tun"
