@@ -17,9 +17,10 @@
 "! passed (ZPRC_PROCESS_MESSAGE/032). This is an error in the calling program.
 CLASS zcl_prc_processing_api DEFINITION
   PUBLIC FINAL
-  CREATE PUBLIC.
+  CREATE PRIVATE.
 
   PUBLIC SECTION.
+    "! The only way to an instance.
     CLASS-METHODS get_instance RETURNING VALUE(r_instance) TYPE REF TO zcl_prc_processing_api.
 
     TYPES:
