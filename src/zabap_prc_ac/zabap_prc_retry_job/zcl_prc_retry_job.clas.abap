@@ -3,6 +3,7 @@
 "! has come. Also scheduled by the processing API for asynchronous processing.
 CLASS zcl_prc_retry_job DEFINITION
   PUBLIC
+  FINAL
   CREATE PUBLIC.
 
   PUBLIC SECTION.
