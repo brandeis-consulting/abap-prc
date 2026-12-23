@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "0.2.0",
+  "version": "1.0.0",
   "rootLanguageVersion": "AC",
   "fioriAuthContent": {
     "AC": "ZABAP_PRC_FIORI_AUTH",
