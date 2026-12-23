@@ -96,7 +96,8 @@ CLASS zcl_prc_notification DEFINITION
     CLASS-METHODS send_failure_message IMPORTING i_recipient      TYPE string
                                        RETURNING VALUE(r_message) TYPE symsg.
 
-    "! Timestamp as text in UTC, without fractions.
+    "! Timestamp as text in UTC, without fractions; empty for an initial timestamp,
+    "! e.g. the start of a run that was aborted before it started.
     CLASS-METHODS timestamp_text IMPORTING i_timestamp   TYPE tzntstmpl
                                  RETURNING VALUE(r_text) TYPE string.
 
@@ -220,6 +221,10 @@ CLASS zcl_prc_notification IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD timestamp_text.
+    IF i_timestamp IS INITIAL.
+      RETURN.
+    ENDIF.
+
     DATA lv_timestamp TYPE timestamp.
     " cut off fractional seconds instead of rounding
     lv_timestamp = trunc( i_timestamp ).
