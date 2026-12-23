@@ -9,6 +9,10 @@ msgstr ""
 msgid "ABAP-PRC: Run"
 msgstr "ABAP-PRC: Lauf"
 
+#: MESS/ZPRC_RUN 018/TEXT, maxlen=73
+msgid "Deleted, last change before &1 (&2 days): objects &3, runs &4"
+msgstr "Gelöscht, letzte Änderung vor &1 (&2 Tage): Objekte &3, Läufe &4"
+
 #: MESS/ZPRC_RUN 009/TEXT, maxlen=73
 msgid "Job template &1 could not be scheduled: &2&3&4"
 msgstr "Jobvorlage &1 konnte nicht eingeplant werden: &2&3&4"
@@ -16,10 +20,6 @@ msgstr "Jobvorlage &1 konnte nicht eingeplant werden: &2&3&4"
 #: MESS/ZPRC_RUN 010/TEXT, maxlen=73
 msgid "Job template &1 does not exist or you are not authorized to schedule it"
 msgstr "Jobvorlage &1 existiert nicht oder Sie dürfen sie nicht einplanen"
-
-#: MESS/ZPRC_RUN 018/TEXT, maxlen=73
-msgid "Deleted, last change before &1 (&2 days): objects &3, runs &4"
-msgstr "Gelöscht, letzte Änderung vor &1 (&2 Tage): Objekte &3, Läufe &4"
 
 #: MESS/ZPRC_RUN 014/TEXT, maxlen=73
 msgid "No authorization to start runs of application &1"
