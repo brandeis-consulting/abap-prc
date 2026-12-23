@@ -14,4 +14,4 @@ msgstr "Schweregrad"
 #: DTEL/ZPRC_MESSAGE_SEVERITY/SCRTEXT_M, maxlen=20
 #: DTEL/ZPRC_MESSAGE_SEVERITY/SCRTEXT_S, maxlen=10
 msgid "Severity"
-msgstr "Schweregrad"
+msgstr "Schwere"
