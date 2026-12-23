@@ -67,7 +67,7 @@ define root view entity ZC_PRC_ProcessedObject
 
       // Persisted text (language of the processing user): search and filter only
       @Search.defaultSearchElement: true
-      @Search.fuzzinessThreshold: 0.7
+      @Search.fuzzinessThreshold: 0.9
       @UI.fieldGroup: null
       @UI.lineItem: null
       @UI.hidden: true

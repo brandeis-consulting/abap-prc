@@ -20,15 +20,18 @@ define root view entity ZC_PRC_MessageTP
 {
   key MessageClass,
   key MessageNumber,
+      // The app opens with the errors; the user can remove the filter
+      @Consumption.filter.defaultValue: 'E'
   key MessageSeverity,
   key MessageVariable1,
   key MessageVariable2,
   key MessageVariable3,
   key MessageVariable4,
       // Persisted text (language of the processing user): search only;
-      // the facets stay on this element
+      // the facets stay on this element. A lower threshold also finds texts with
+      // similar IDs (3000000002 for 3000000001).
       @Search.defaultSearchElement: true
-      @Search.fuzzinessThreshold: 0.7
+      @Search.fuzzinessThreshold: 0.9
       @UI.lineItem: null
       @UI.identification: null
   key MessageText,

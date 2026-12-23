@@ -30,7 +30,7 @@ define root view entity ZC_PRC_Message
       // Persisted text (language of the processing user): search only;
       // the facets stay on this element
       @Search.defaultSearchElement: true
-      @Search.fuzzinessThreshold: 0.7
+      @Search.fuzzinessThreshold: 0.9
       @UI.lineItem: null
       @UI.identification: null
   key MessageText,

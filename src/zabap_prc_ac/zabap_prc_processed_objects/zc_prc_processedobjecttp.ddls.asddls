@@ -82,9 +82,10 @@ define root view entity ZC_PRC_ProcessedObjectTP
 
       ExternalProcessedObjectUUID,
 
-      // Persisted text (language of the processing user): search and filter only
+      // Persisted text (language of the processing user): search and filter only.
+      // A lower threshold also finds texts with similar IDs (3000000002 for 3000000001).
       @Search.defaultSearchElement: true
-      @Search.fuzzinessThreshold: 0.7
+      @Search.fuzzinessThreshold: 0.9
       @UI.fieldGroup: null
       @UI.lineItem: null
       @UI.hidden: true
