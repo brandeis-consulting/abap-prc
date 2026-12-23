@@ -29,6 +29,13 @@ CLASS zcl_prc_dump_finder DEFINITION PUBLIC FINAL CREATE PUBLIC.
     METHODS buffer_id IMPORTING i_marker    TYPE sysuuid_x16
                       RETURNING VALUE(r_id) TYPE indx_srtfd.
 
+    "! Start of the search: the start of the step with a minute of margin, in whole
+    "! seconds. Cut off, not rounded: rounding 59.5 seconds and more gives second 60,
+    "! an invalid time stamp, and the search returns nothing.
+    METHODS search_start IMPORTING i_started_at   TYPE timestampl
+                         RETURNING VALUE(r_start) TYPE timestamp
+                         RAISING   cx_parameter_invalid_range.
+
     "! The dump of exactly this session among the dumps of its transaction.
     METHODS select_dump IMPORTING i_session     TYPE ty_session
                                   i_from        TYPE timestampl
@@ -102,9 +109,7 @@ CLASS zcl_prc_dump_finder IMPLEMENTATION.
 
 
   METHOD select_dump.
-    " The whole step, with a minute of margin for clock and second rounding
-    DATA from TYPE timestamp.
-    from = cl_abap_tstmp=>subtractsecs( tstmp = i_from secs = 60 ).
+    DATA(from) = search_start( i_from ).
     GET TIME STAMP FIELD DATA(to).
 
     cl_runtime_error=>select_by_timestamp(
@@ -127,6 +132,12 @@ CLASS zcl_prc_dump_finder IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD search_start.
+    r_start = trunc( cl_abap_tstmp=>subtractsecs( tstmp = i_started_at
+                                                  secs  = 60 ) ).
   ENDMETHOD.
 
 
