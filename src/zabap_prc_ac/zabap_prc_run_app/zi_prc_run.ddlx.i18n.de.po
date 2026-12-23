@@ -34,20 +34,14 @@ msgstr "Job-ID"
 msgid "Job Name"
 msgstr "Jobname"
 
+#: TLGS/DDLXZI_PRC_RUN 06/0000190005TEXT, maxlen=255
 #: TLGS/DDLXZI_PRC_RUN 06/0000200005TEXT, maxlen=255
 msgid "Number of Errors"
 msgstr "Anzahl Fehler"
 
+#: TLGS/DDLXZI_PRC_RUN 06/0000210005TEXT, maxlen=255
 #: TLGS/DDLXZI_PRC_RUN 06/0000220005TEXT, maxlen=255
 msgid "Number of Successes"
-msgstr "Anzahl erfolgreich"
-
-#: TLGS/DDLXZI_PRC_RUN 06/0000190005TEXT, maxlen=255
-msgid "Numbers of Errors"
-msgstr "Anzahl Fehler"
-
-#: TLGS/DDLXZI_PRC_RUN 06/0000210005TEXT, maxlen=255
-msgid "Numbers of Success"
 msgstr "Anzahl erfolgreich"
 
 #: TLGS/DDLXZI_PRC_RUN 06/0000020005TEXT, maxlen=255

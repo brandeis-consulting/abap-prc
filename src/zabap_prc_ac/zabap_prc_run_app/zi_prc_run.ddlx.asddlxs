@@ -61,7 +61,7 @@ annotate entity ZI_PRC_Run with
   @UI.lineItem: [ { position: 17, type: #AS_DATAPOINT, importance: #HIGH } ]
   CurrentlyProcessedNumber;
 
-  @EndUserText.label: 'Numbers of Errors'
+  @EndUserText.label: 'Number of Errors'
   @UI.dataPoint: { qualifier: 'NumberOfErrors',
                    visualization: #NUMBER,
                    title: 'Number of Errors',
@@ -69,7 +69,7 @@ annotate entity ZI_PRC_Run with
   @UI.lineItem: [ { position: 18, type: #AS_DATAPOINT, importance: #MEDIUM } ]
   NumberOfErrors;
 
-  @EndUserText.label: 'Numbers of Success'
+  @EndUserText.label: 'Number of Successes'
   @UI.dataPoint: { qualifier: 'NumberOfSuccess',
                    visualization: #NUMBER,
                    title: 'Number of Successes',
