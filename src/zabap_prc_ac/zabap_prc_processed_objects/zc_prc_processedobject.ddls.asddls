@@ -57,7 +57,6 @@ define root view entity ZC_PRC_ProcessedObject
       PayloadJson,
 
       @Search.defaultSearchElement: true
-      @Search.fuzzinessThreshold: 0.8
       State,
 
       @Search.defaultSearchElement: true
@@ -67,7 +66,6 @@ define root view entity ZC_PRC_ProcessedObject
 
       // Persisted text (language of the processing user): search and filter only
       @Search.defaultSearchElement: true
-      @Search.fuzzinessThreshold: 0.9
       @UI.fieldGroup: null
       @UI.lineItem: null
       @UI.hidden: true
