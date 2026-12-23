@@ -41,21 +41,23 @@ CLASS zcl_prc_retry_job IMPLEMENTATION.
     CLEAR: et_parameter_def,
            et_parameter_val.
 
+    " Read whenever the job is scheduled or displayed: texts in the logon language
+    DATA(texts) = NEW zcl_prc_texts( ).
     et_parameter_def = VALUE #(
         datatype = 'C' changeable_ind = abap_true
         ( selname    = co_parameter-process_name
           kind       = if_apj_dt_exec_object=>select_option
           length     = 30
-          param_text = 'Process Name' )
+          param_text = texts->get( zcl_prc_texts=>co_text-process_name ) )
         ( selname      = co_parameter-ignore_restart
           kind         = if_apj_dt_exec_object=>parameter
           length       = 1
-          param_text   = 'Overrule Resume Scheduling'
+          param_text   = texts->get( zcl_prc_texts=>co_text-ignore_restart )
           checkbox_ind = abap_true )
         ( selname    = co_parameter-uuid
           kind       = if_apj_dt_exec_object=>select_option
           length     = 32
-          param_text = 'Processed Object UUID' ) ).
+          param_text = texts->get( zcl_prc_texts=>co_text-object_uuid ) ) ).
   ENDMETHOD.
 
   METHOD if_apj_rt_exec_object~execute.

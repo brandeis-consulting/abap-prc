@@ -45,13 +45,15 @@ CLASS zcl_prc_error_mail_job IMPLEMENTATION.
     CLEAR: et_parameter_def,
            et_parameter_val.
 
+    " Read whenever the job is scheduled or displayed: texts in the logon language
+    DATA(texts) = NEW zcl_prc_texts( ).
     et_parameter_def = VALUE #( ( changeable_ind = abap_true
                                   mandatory_ind  = abap_true
                                   datatype       = 'C'
                                   selname        = co_parameter-process_name
                                   kind           = if_apj_dt_exec_object=>select_option
                                   length         = 30
-                                  param_text     = 'Process Name' ) ).
+                                  param_text     = texts->get( zcl_prc_texts=>co_text-process_name ) ) ).
   ENDMETHOD.
 
   METHOD if_apj_rt_exec_object~execute.

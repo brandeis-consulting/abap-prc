@@ -58,9 +58,11 @@ CLASS zcl_prc_notification DEFINITION
     "!
     "! @parameter i_headline | Headline (text, escaped here).
     "! @parameter i_content  | Content (HTML, not escaped).
+    "! @parameter i_language | Language of the last line; default: logon language.
     "! @parameter r_html     | HTML document.
     CLASS-METHODS html_document IMPORTING i_headline    TYPE csequence
                                           i_content     TYPE string
+                                          i_language    TYPE spras DEFAULT sy-langu
                                 RETURNING VALUE(r_html) TYPE string.
 
     "! Table in the layout of the Processing Center.
@@ -144,8 +146,7 @@ CLASS zcl_prc_notification IMPLEMENTATION.
              |</style></head><body>| &&
              |<h2>{ html( i_headline ) }</h2>| &&
              i_content &&
-             |<p class="note">This is an automatically generated message from the | &&
-             |ABAP Processing Center. Please do not reply.</p>| &&
+             |<p class="note">{ NEW zcl_prc_texts( i_language )->get( zcl_prc_texts=>co_text-footer ) }</p>| &&
              |</body></html>|.
   ENDMETHOD.
 

@@ -99,13 +99,18 @@ ENDCLASS.
 CLASS zcl_prc_cleanup_job IMPLEMENTATION.
 
   METHOD if_apj_dt_exec_object~get_parameters.
+    " Read whenever the job is scheduled or displayed: texts in the logon language
+    DATA(texts) = NEW zcl_prc_texts( ).
     et_parameter_def = VALUE #(
         ( selname = co_parameter-days         kind = if_apj_dt_exec_object=>parameter
-          datatype = 'I' length = 10 param_text = 'Retention period (days)' changeable_ind = abap_true )
+          datatype = 'I' length = 10 changeable_ind = abap_true
+          param_text = texts->get( zcl_prc_texts=>co_text-retention_days ) )
         ( selname = co_parameter-simulate     kind = if_apj_dt_exec_object=>parameter
-          datatype = 'C' length = 1 param_text = 'Simulate (count only)' checkbox_ind = abap_true changeable_ind = abap_true )
+          datatype = 'C' length = 1 checkbox_ind = abap_true changeable_ind = abap_true
+          param_text = texts->get( zcl_prc_texts=>co_text-simulate ) )
         ( selname = co_parameter-process_name kind = if_apj_dt_exec_object=>select_option
-          datatype = 'C' length = 30 param_text = 'Process name' changeable_ind = abap_true ) ).
+          datatype = 'C' length = 30 changeable_ind = abap_true
+          param_text = texts->get( zcl_prc_texts=>co_text-process_name ) ) ).
     et_parameter_val = VALUE #( ( selname = co_parameter-days kind = if_apj_dt_exec_object=>parameter
                                   sign = 'I' option = 'EQ' low = |{ co_default_days }| ) ).
   ENDMETHOD.
