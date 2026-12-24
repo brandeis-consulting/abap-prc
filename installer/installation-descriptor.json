@@ -85,6 +85,14 @@
                                    { "langu": "D", "title": "Demo: Equipment", "subtitle": "Anzeigen und verwalten" } ] },
       "su24": { "object": "G4BA", "name": "ZUI_PRC_DEMO_EQUIPMENT_O4", "authorizations": [
           { "object": "S_START", "okflag": "X" } ] } },
+    { "serviceBinding": "ZUI_PRC_DEMO_INBOUNDEQUI_O4",
+      "launchpadApp": { "catalog": "ZABAP_PROCESSING_CENTER", "semanticObject": "ABAP_PRC_Demo_InboundEquipment", "action": "show",
+                        "ui5AppId": "abap.demo.processingcenter.demoinbequi", "bsp": "ZPRCDEMOINBEQUI",
+                        "texts": [ { "langu": "E", "title": "Demo: Inbound Equipment", "subtitle": "Search and Correct" },
+                                   { "langu": "D", "title": "Demo: Equipment-Eingang", "subtitle": "Suchen und korrigieren" } ] },
+      "su24": { "object": "G4BA", "name": "ZUI_PRC_DEMO_INBOUNDEQUI_O4", "authorizations": [
+          { "object": "S_START", "okflag": "X" },
+          { "object": "ZPRC_PROC", "okflag": "Y", "fields": [{"field": "ACTVT", "values": ["03"]},{"field": "ZPRCNAME", "values": ["DEMO_EQUI_TRANSITION"]}] } ] } },
     { "serviceBinding": "ZUI_PRC_DEMO_MATERIAL_O4",
       "launchpadApp": { "catalog": "ZABAP_PROCESSING_CENTER", "semanticObject": "ABAP_PRC_Demo_Material", "action": "show",
                         "ui5AppId": "abap.demo.processingcenter.demomaterial", "bsp": "ZPRCDEMOMAT",
