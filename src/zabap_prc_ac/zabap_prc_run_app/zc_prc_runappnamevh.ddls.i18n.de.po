@@ -5,6 +5,10 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: DDLS/ZC_PRC_RUNAPPNAMEVH/00002 DDDDLSRC03NT FIELDLABEL, maxlen=250
+msgid "Run Name Text"
+msgstr "Text Laufname"
+
 #: DDLS/ZC_PRC_RUNAPPNAMEVH/00001 DDDDLSRC02BT, maxlen=60
 #: DDLT/ZC_PRC_RUNAPPNAMEVH/00001 DDDDLSRCT, maxlen=60
 msgid "Run Name Value Help"

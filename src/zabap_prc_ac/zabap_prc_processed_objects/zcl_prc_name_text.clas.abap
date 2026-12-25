@@ -103,9 +103,9 @@ CLASS zcl_prc_name_text IMPLEMENTATION.
         et_requested_orig_elements = VALUE #( ( `PROCESSEDOBJECTUUID` ) ( `STARTSTATE` ) ( `ENDSTATE` ) ).
       WHEN 'ZC_PRC_OBJECTFORMESSAGE' OR 'ZC_PRC_OBJECTFORMESSAGETP'.
         et_requested_orig_elements = VALUE #( ( `PROCESSNAME` ) ( `STARTSTATE` ) ( `ENDSTATE` ) ).
-      WHEN 'ZC_PRC_MESSAGE' OR 'ZC_PRC_MESSAGETP'.
+      WHEN 'ZC_PRC_MESSAGE' OR 'ZC_PRC_MESSAGETP' OR 'ZI_PRC_PROCESSNAMEVH'.
         et_requested_orig_elements = VALUE #( ( `PROCESSNAME` ) ).
-      WHEN 'ZC_PRC_RUN' OR 'ZC_PRC_RUNTP'.
+      WHEN 'ZC_PRC_RUN' OR 'ZC_PRC_RUNTP' OR 'ZC_PRC_RUNAPPNAMEVH'.
         et_requested_orig_elements = VALUE #( ( `APPLICATIONNAME` ) ).
     ENDCASE.
   ENDMETHOD.

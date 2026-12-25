@@ -9,6 +9,10 @@ msgstr ""
 msgid "Available Process Names"
 msgstr "Verfügbare Prozessnamen"
 
+#: DDLS/ZI_PRC_PROCESSNAMEVH/00002 DDDDLSRC03NT FIELDLABEL, maxlen=250
+msgid "Process Text"
+msgstr "Prozesstext"
+
 #: DDLT/ZI_PRC_PROCESSNAMEVH/00001 DDDDLSRCT, maxlen=60
 msgid "Value Help for Available Process Names"
 msgstr "Wertehilfe für verfügbare Prozessnamen"

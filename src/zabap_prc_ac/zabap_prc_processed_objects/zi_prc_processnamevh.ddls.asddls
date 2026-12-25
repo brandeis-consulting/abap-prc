@@ -8,5 +8,10 @@ define view entity ZI_PRC_ProcessNameVH
 {
       @Search.defaultSearchElement: true
       @Search.fuzzinessThreshold: 0.6
-  key process_name as ProcessName
+  key process_name as ProcessName,
+
+      // From the class of the newest object with this process name; no filter or sorting by it
+      @EndUserText.label: 'Process Text'
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      cast( '' as abap.char(60) ) as ProcessNameText
 }
