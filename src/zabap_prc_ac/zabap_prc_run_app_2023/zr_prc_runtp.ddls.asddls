@@ -21,6 +21,7 @@ define root view entity ZR_PRC_RunTP
       JobName,
       JobID,
       JobCount,
+      JobClassName,
       JobStart,
       JobEnd,
       MessageSeverity,

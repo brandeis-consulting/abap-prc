@@ -44,6 +44,8 @@ authorization master ( instance )
       JobName                  = job_name;
       JobID                    = job_id;
       JobCount                 = job_count;
+      // Set by the run job when it starts, for the text of the run name
+      JobClassName             = job_class_name;
       JobStart                 = job_start;
       JobEnd                   = job_end;
       ExecutionStatus          = execution_status;

@@ -206,6 +206,36 @@
      <MSGNR>036</MSGNR>
      <TEXT>COMMIT in the step: changes made before it cannot be rolled back</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
+     <MSGNR>037</MSGNR>
+     <TEXT>Start</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
+     <MSGNR>038</MSGNR>
+     <TEXT>Finished</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
+     <MSGNR>039</MSGNR>
+     <TEXT>Error Notification</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
+     <MSGNR>040</MSGNR>
+     <TEXT>Notification of a Completed Run</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
+     <MSGNR>041</MSGNR>
+     <TEXT>Mail Prepared</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>

@@ -40,6 +40,18 @@ CLASS zcl_prc_notif_run_proc IMPLEMENTATION.
     r_process_name = co_process_name.
   ENDMETHOD.
 
+  METHOD zif_prc_process~get_process_name_text.
+    " Notification of a Completed Run
+    MESSAGE s040(zprc_process_message) INTO r_text.
+  ENDMETHOD.
+
+  METHOD zif_prc_process~get_state_text.
+    IF i_state = zcl_prc_notification=>co_prepared.
+      " Mail Prepared
+      MESSAGE s041(zprc_process_message) INTO r_text.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD zif_prc_process~get_transitions.
     r_transitions = VALUE #( ( start_state = zif_prc_process~co_start         end_state = zcl_prc_notification=>co_prepared )
                              ( start_state = zcl_prc_notification=>co_prepared end_state = zif_prc_process~co_finished ) ).

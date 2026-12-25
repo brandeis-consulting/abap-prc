@@ -93,4 +93,26 @@ INTERFACE zif_prc_process
   METHODS get_process_name DEFAULT IGNORE
                            RETURNING VALUE(r_process_name) TYPE zprc_process_name.
 
+  "! Short text of the process in the logon language, shown in the apps next to the process
+  "! name. Optional: without an implementation, or with an initial result, the apps show the
+  "! process name only.
+  "!
+  "! Return a constant translatable text, e.g. a text symbol or a message, at most 60
+  "! characters (the rest is cut off). The method is called while a list is read: no database
+  "! access, no COMMIT. An exception is ignored, a runtime error ends the request.
+  "!
+  "! @parameter r_text | Text of the process, e.g. Create Equipment.
+  METHODS get_process_name_text DEFAULT IGNORE
+                                RETURNING VALUE(r_text) TYPE string.
+
+  "! Short text of a state in the logon language, shown in the apps next to the state.
+  "! Optional, with the same rules as GET_PROCESS_NAME_TEXT. Not called for START and
+  "! FINISHED: ABAP-PRC has the texts of these states.
+  "!
+  "! @parameter i_state | State of this process; can be one that is no longer in the graph.
+  "! @parameter r_text  | Text of the state; initial if unknown.
+  METHODS get_state_text DEFAULT IGNORE
+                         IMPORTING i_state       TYPE ty_state
+                         RETURNING VALUE(r_text) TYPE string.
+
 ENDINTERFACE.

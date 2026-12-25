@@ -20,8 +20,18 @@ define view entity ZC_PRC_ProcessedStepTP
   key StepUUID,
 
       ProcessedObjectUUID,
+      @ObjectModel.text.element: [ 'StartStateText' ]
+      @UI.textArrangement: #TEXT_FIRST
       StartState,
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'Start State Text'
+      virtual StartStateText : abap.char(60),
+      @ObjectModel.text.element: [ 'EndStateText' ]
+      @UI.textArrangement: #TEXT_FIRST
       EndState,
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'End State Text'
+      virtual EndStateText : abap.char(60),
 
       // Persisted header text (language of the processing user), not displayed
       @UI.identification: null

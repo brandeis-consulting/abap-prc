@@ -27,9 +27,24 @@ define view entity ZC_PRC_ObjectForMessageTP
       @ObjectModel.text.element: [ 'ExternalProcessedObjectID' ]
       ProcessedObjectUUID,
       ExternalProcessedObjectID,
+      @ObjectModel.text.element: [ 'ProcessNameText' ]
+      @UI.textArrangement: #TEXT_FIRST
       ProcessName,
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'Process Text'
+      virtual ProcessNameText : abap.char(60),
+      @ObjectModel.text.element: [ 'StartStateText' ]
+      @UI.textArrangement: #TEXT_FIRST
       StartState,
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'Start State Text'
+      virtual StartStateText : abap.char(60),
+      @ObjectModel.text.element: [ 'EndStateText' ]
+      @UI.textArrangement: #TEXT_FIRST
       EndState,
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'End State Text'
+      virtual EndStateText : abap.char(60),
       MessageSeverityCode,
       CreatedBy as StepCreatedBy,
       CreatedAt as StepCreatedAt,

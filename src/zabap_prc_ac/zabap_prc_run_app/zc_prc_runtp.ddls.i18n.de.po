@@ -5,15 +5,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: DDLS/ZC_PRC_RUNTP/00002 DDDDLSRC03NT FIELDLABEL, maxlen=250
+#: DDLS/ZC_PRC_RUNTP/00003 DDDDLSRC03NT FIELDLABEL, maxlen=250
 msgid "Abort Reason"
 msgstr "Abbruchgrund"
 
-#: DDLS/ZC_PRC_RUNTP/00003 DDHEADANNOT, maxlen=255
+#: DDLS/ZC_PRC_RUNTP/00004 DDHEADANNOT, maxlen=255
 msgid "Application Run"
 msgstr "Anwendungslauf"
 
-#: DDLS/ZC_PRC_RUNTP/00004 DDHEADANNOT, maxlen=255
+#: DDLS/ZC_PRC_RUNTP/00005 DDHEADANNOT, maxlen=255
 msgid "Application Runs"
 msgstr "Anwendungsläufe"
 
@@ -24,3 +24,7 @@ msgstr "Lauf"
 #: DDLT/ZC_PRC_RUNTP/00001 DDDDLSRCT, maxlen=60
 msgid "Run - App"
 msgstr "Lauf - App"
+
+#: DDLS/ZC_PRC_RUNTP/00002 DDDDLSRC03NT FIELDLABEL, maxlen=250
+msgid "Run Name Text"
+msgstr "Text Laufname"

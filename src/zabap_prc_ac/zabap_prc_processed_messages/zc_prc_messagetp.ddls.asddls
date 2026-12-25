@@ -35,7 +35,13 @@ define root view entity ZC_PRC_MessageTP
       @UI.lineItem: null
       @UI.identification: null
   key MessageText,
+      @ObjectModel.text.element: [ 'ProcessNameText' ]
+      @UI.textArrangement: #TEXT_FIRST
   key ProcessName,
+
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'Process Text'
+      virtual ProcessNameText : abap.char(60),
 
       // Displayed text in the logon language, colored by severity as in the list
       @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_MESSAGE_TEXT'

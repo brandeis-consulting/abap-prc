@@ -10,7 +10,7 @@ msgid "Has Affected Objects"
 msgstr "Hat betroffene Objekte"
 
 #: DDLS/ZC_PRC_MESSAGETP/00001 DDDDLSRC02BT, maxlen=60
-#: DDLS/ZC_PRC_MESSAGETP/00004 DDHEADANNOT, maxlen=255
+#: DDLS/ZC_PRC_MESSAGETP/00005 DDHEADANNOT, maxlen=255
 msgid "Message"
 msgstr "Nachricht"
 
@@ -22,12 +22,16 @@ msgstr "Nachricht - App"
 msgid "Message Text"
 msgstr "Nachrichtentext"
 
-#: DDLS/ZC_PRC_MESSAGETP/00005 DDHEADANNOT, maxlen=255
+#: DDLS/ZC_PRC_MESSAGETP/00006 DDHEADANNOT, maxlen=255
 msgid "Messages"
 msgstr "Nachrichten"
 
-#: DDLS/ZC_PRC_MESSAGETP/00006 DDFIELDANNOT, maxlen=255
+#: DDLS/ZC_PRC_MESSAGETP/00004 DDDDLSRC03NT FIELDLABEL, maxlen=250
+msgid "Process Text"
+msgstr "Prozesstext"
+
 #: DDLS/ZC_PRC_MESSAGETP/00007 DDFIELDANNOT, maxlen=255
 #: DDLS/ZC_PRC_MESSAGETP/00008 DDFIELDANNOT, maxlen=255
+#: DDLS/ZC_PRC_MESSAGETP/00009 DDFIELDANNOT, maxlen=255
 msgid "Resume Processing"
 msgstr "Verarbeitung fortsetzen"

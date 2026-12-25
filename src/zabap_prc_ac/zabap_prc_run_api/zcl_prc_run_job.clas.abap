@@ -58,6 +58,17 @@ CLASS zcl_prc_run_job DEFINITION
            END OF ty_object,
            tt_objects TYPE STANDARD TABLE OF ty_object WITH EMPTY KEY.
 
+    "! Short text of the run name in the logon language, shown in the app Run next to the run
+    "! name (GET_APPLICATION_NAME). Default: none, the app shows the run name only.
+    "!
+    "! Redefine it to return a constant translatable text, e.g. a text symbol or a message, at
+    "! most 60 characters (the rest is cut off). The method is called on a new instance
+    "! while a list is read: no database access, no COMMIT. An exception is ignored, a runtime
+    "! error ends the request.
+    "!
+    "! @parameter r_text | Text of the run name, e.g. Billing of Service Contracts.
+    METHODS get_application_name_text RETURNING VALUE(r_text) TYPE string.
+
   PROTECTED SECTION.
     "! The objects of this run. Call ABORT_RUN to stop the run with a reason.
     "!
@@ -138,6 +149,11 @@ CLASS zcl_prc_run_job DEFINITION
     METHODS _set_total_number            IMPORTING iv_number TYPE int8
                                          RAISING   cx_apj_rt_content.
     METHODS _notify_run_completed.
+
+    "! Global class of this job, stored with the run for GET_APPLICATION_NAME_TEXT.
+    "!
+    "! @parameter r_class_name | Class name; initial for a local class (tests) or one that is not released.
+    METHODS _get_class_name              RETURNING VALUE(r_class_name) TYPE ZI_PRC_Run-JobClassName.
 
     "! A run whose process class does not belong to the process name (GET_PROCESS) is
     "! aborted before any object is selected.
@@ -336,11 +352,12 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
       " ApplicationName is readonly on update, it was already set by initiateRun
       MODIFY ENTITIES OF ZR_PRC_RunTP PRIVILEGED
              ENTITY Run
-             UPDATE FIELDS ( JobName JobCount JobID JobStart ExecutionStatus CreatedBy Simulation )
+             UPDATE FIELDS ( JobName JobCount JobID JobClassName JobStart ExecutionStatus CreatedBy Simulation )
              WITH VALUE #( ( uuid            = mv_current_run_uuid
                              JobID           = lv_job_id
                              JobCount        = lv_job_count
                              JobName         = ls_job_details-job_text
+                             JobClassName    = _get_class_name( )
                              JobStart        = lv_timestamp
                              ExecutionStatus = zif_prc_run=>co_execution_status-started
                              CreatedBy       = sy-uname
@@ -357,12 +374,13 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
     ELSE. " create new entry
       MODIFY ENTITIES OF ZR_PRC_RunTP PRIVILEGED
              ENTITY Run
-             CREATE FIELDS ( ApplicationName JobName JobCount JobID JobStart ExecutionStatus CreatedBy Simulation )
+             CREATE FIELDS ( ApplicationName JobName JobCount JobID JobClassName JobStart ExecutionStatus CreatedBy Simulation )
              WITH VALUE #( ( %cid            = lv_cid
                              ApplicationName = get_application_name( )
                              JobID           = lv_job_id
                              JobCount        = lv_job_count
                              JobName         = ls_job_details-job_text
+                             JobClassName    = _get_class_name( )
                              JobStart        = lv_timestamp
                              ExecutionStatus = zif_prc_run=>co_execution_status-started
                              CreatedBy       = sy-uname
@@ -407,6 +425,24 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
       abort_run( _message( i_number = '006' i_v1 = mv_current_run_uuid ) ).
     ENDIF.
     ROLLBACK ENTITIES.
+  ENDMETHOD.
+
+  METHOD get_application_name_text.
+    " Default: no text
+    CLEAR r_text.
+  ENDMETHOD.
+
+  METHOD _get_class_name.
+    CONSTANTS co_global_class TYPE string VALUE `\CLASS=`.
+    TRY.
+        DATA(name) = cl_abap_typedescr=>describe_by_object_ref( me )->absolute_name.
+      CATCH cx_root ##CATCH_ALL.
+        " E.g. a Standard ABAP class without C1: only the text is missing, the run goes on
+        RETURN.
+    ENDTRY.
+    IF name CP |{ co_global_class }*|.
+      r_class_name = substring_after( val = name sub = co_global_class ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD notify_on_completion.

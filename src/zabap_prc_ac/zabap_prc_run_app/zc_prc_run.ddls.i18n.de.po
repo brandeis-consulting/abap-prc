@@ -5,17 +5,21 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: DDLS/ZC_PRC_RUN/00002 DDHEADANNOT, maxlen=255
+#: DDLS/ZC_PRC_RUN/00003 DDHEADANNOT, maxlen=255
 msgid "Application Run"
 msgstr "Anwendungslauf"
 
-#: DDLS/ZC_PRC_RUN/00003 DDHEADANNOT, maxlen=255
+#: DDLS/ZC_PRC_RUN/00004 DDHEADANNOT, maxlen=255
 msgid "Application Runs"
 msgstr "Anwendungsläufe"
 
 #: DDLS/ZC_PRC_RUN/00001 DDDDLSRC02BT, maxlen=60
 msgid "Run"
 msgstr "Lauf"
+
+#: DDLS/ZC_PRC_RUN/00002 DDDDLSRC03NT FIELDLABEL, maxlen=250
+msgid "Run Name Text"
+msgstr "Text Laufname"
 
 #: DDLT/ZC_PRC_RUN/00001 DDDDLSRCT, maxlen=60
 msgid "Run interface and BO view"

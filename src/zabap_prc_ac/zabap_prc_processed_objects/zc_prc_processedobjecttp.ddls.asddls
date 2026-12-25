@@ -58,7 +58,12 @@ define root view entity ZC_PRC_ProcessedObjectTP
 
       LatestStepUUID,
       RunUUID,
+      @ObjectModel.text.element: [ 'ProcessNameText' ]
+      @UI.textArrangement: #TEXT_FIRST
       ProcessName,
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'Process Text'
+      virtual ProcessNameText : abap.char(60),
       MailAddress,
       FactoryClassName,
       RetryCount,
@@ -75,7 +80,12 @@ define root view entity ZC_PRC_ProcessedObjectTP
 
       @Search.defaultSearchElement: true
       @Search.fuzzinessThreshold: 0.8
+      @ObjectModel.text.element: [ 'StateText' ]
+      @UI.textArrangement: #TEXT_FIRST
       State,
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'State Text'
+      virtual StateText : abap.char(60),
 
       @Search.defaultSearchElement: true
       ExternalProcessedObjectID,

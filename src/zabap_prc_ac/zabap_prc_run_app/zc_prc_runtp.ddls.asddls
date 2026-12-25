@@ -21,7 +21,12 @@ define root view entity ZC_PRC_RunTP
 {
   key UUID,
 
+      @ObjectModel.text.element: [ 'ApplicationNameText' ]
+      @UI.textArrangement: #TEXT_FIRST
       ApplicationName,
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'Run Name Text'
+      virtual ApplicationNameText : abap.char(60),
       @Search.defaultSearchElement: true
       @Search.fuzzinessThreshold: 0.7
       JobName,

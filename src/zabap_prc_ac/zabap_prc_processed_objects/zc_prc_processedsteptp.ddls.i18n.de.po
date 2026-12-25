@@ -6,11 +6,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: DDLS/ZC_PRC_PROCESSEDSTEPTP/00002 DDDDLSRC03NT FIELDLABEL, maxlen=250
+msgid "End State Text"
+msgstr "Text Endzustand"
+
+#: DDLS/ZC_PRC_PROCESSEDSTEPTP/00003 DDDDLSRC03NT FIELDLABEL, maxlen=250
 msgid "Message Text"
 msgstr "Nachrichtentext"
 
 #: DDLS/ZC_PRC_PROCESSEDSTEPTP/00001 DDDDLSRC02BT, maxlen=60
-#: DDLS/ZC_PRC_PROCESSEDSTEPTP/00003 DDHEADANNOT, maxlen=255
+#: DDLS/ZC_PRC_PROCESSEDSTEPTP/00005 DDHEADANNOT, maxlen=255
 msgid "Processed Step"
 msgstr "Verarbeiteter Schritt"
 
@@ -18,6 +22,10 @@ msgstr "Verarbeiteter Schritt"
 msgid "Processed Step - App"
 msgstr "Verarbeiteter Schritt - App"
 
-#: DDLS/ZC_PRC_PROCESSEDSTEPTP/00004 DDHEADANNOT, maxlen=255
+#: DDLS/ZC_PRC_PROCESSEDSTEPTP/00006 DDHEADANNOT, maxlen=255
 msgid "Processed Steps"
 msgstr "Verarbeitete Schritte"
+
+#: DDLS/ZC_PRC_PROCESSEDSTEPTP/00004 DDDDLSRC03NT FIELDLABEL, maxlen=250
+msgid "Start State Text"
+msgstr "Text Startzustand"

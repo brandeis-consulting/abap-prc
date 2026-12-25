@@ -99,7 +99,9 @@ annotate entity ZI_PRC_ProcessedObject with
   MessageSeverity;
 
   @Consumption.valueHelpDefinition: [ { entity: { name: 'ZI_PRC_ProcessNameVH', element: 'ProcessName' } } ]
+  @UI.fieldGroup: [ { position: 3, qualifier: 'qLatestInfos' } ]
   @UI.identification: [ { position: 3 } ]
+  @UI.lineItem: [ { position: 18, importance: #MEDIUM } ]
   @UI.selectionField: [ { position: 11 } ]
   ProcessName;
 

@@ -5,15 +5,19 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: DDLS/ZC_PRC_PROCESSEDMESSAGE/00003 DDHEADANNOT, maxlen=255
+#: DDLS/ZC_PRC_PROCESSEDMESSAGE/00002 DDDDLSRC03NT FIELDLABEL, maxlen=250
+msgid "End State Text"
+msgstr "Text Endzustand"
+
+#: DDLS/ZC_PRC_PROCESSEDMESSAGE/00005 DDHEADANNOT, maxlen=255
 msgid "Message"
 msgstr "Nachricht"
 
-#: DDLS/ZC_PRC_PROCESSEDMESSAGE/00002 DDDDLSRC03NT FIELDLABEL, maxlen=250
+#: DDLS/ZC_PRC_PROCESSEDMESSAGE/00003 DDDDLSRC03NT FIELDLABEL, maxlen=250
 msgid "Message Text"
 msgstr "Nachrichtentext"
 
-#: DDLS/ZC_PRC_PROCESSEDMESSAGE/00004 DDHEADANNOT, maxlen=255
+#: DDLS/ZC_PRC_PROCESSEDMESSAGE/00006 DDHEADANNOT, maxlen=255
 msgid "Messages"
 msgstr "Nachrichten"
 
@@ -24,3 +28,7 @@ msgstr "Verarbeitete Nachricht"
 #: DDLT/ZC_PRC_PROCESSEDMESSAGE/00001 DDDDLSRCT, maxlen=60
 msgid "Processed Object"
 msgstr "Verarbeitetes Objekt"
+
+#: DDLS/ZC_PRC_PROCESSEDMESSAGE/00004 DDDDLSRC03NT FIELDLABEL, maxlen=250
+msgid "Start State Text"
+msgstr "Text Startzustand"

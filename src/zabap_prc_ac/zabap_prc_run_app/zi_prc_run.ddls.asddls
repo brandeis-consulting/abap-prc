@@ -21,6 +21,8 @@ define view entity ZI_PRC_Run
       Run.job_name                          as JobName,
       Run.job_id                            as JobID,
       Run.job_count                         as JobCount,
+      // Class of the run job, for the text of the run name; initial until the job has started
+      Run.job_class_name                    as JobClassName,
       Run.job_start                         as JobStart,
       Run.job_end                           as JobEnd,
 

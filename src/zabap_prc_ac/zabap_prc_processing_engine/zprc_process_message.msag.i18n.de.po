@@ -21,6 +21,10 @@ msgstr "Änderungen dieses Schritts wurden zurückgerollt"
 msgid "Ending with an error needs the states START and FINISHED only (&1)"
 msgstr "Ende mit Fehler nur für Prozesse mit START und FINISHED (&1)"
 
+#: MESS/ZPRC_PROCESS_MESSAGE039/TEXT, maxlen=73
+msgid "Error Notification"
+msgstr "Fehlerbenachrichtigung"
+
 #: MESS/ZPRC_PROCESS_MESSAGE014/TEXT, maxlen=73
 msgid "Error analysis: &1&2&3&4"
 msgstr "Fehleranalyse: &1&2&3&4"
@@ -29,9 +33,17 @@ msgstr "Fehleranalyse: &1&2&3&4"
 msgid "Field &1 is set by ABAP-PRC and cannot be changed directly"
 msgstr "Feld &1 wird von ABAP-PRC gesetzt und ist nicht direkt änderbar"
 
+#: MESS/ZPRC_PROCESS_MESSAGE038/TEXT, maxlen=73
+msgid "Finished"
+msgstr "Beendet"
+
 #: MESS/ZPRC_PROCESS_MESSAGE010/TEXT, maxlen=73
 msgid "Lock object &1 is not available"
 msgstr "Sperrobjekt &1 ist nicht verfügbar"
+
+#: MESS/ZPRC_PROCESS_MESSAGE041/TEXT, maxlen=73
+msgid "Mail Prepared"
+msgstr "Mail vorbereitet"
 
 #: MESS/ZPRC_PROCESS_MESSAGE004/TEXT, maxlen=73
 msgid "No authorization to create processed objects for process '&1'"
@@ -40,6 +52,10 @@ msgstr "Keine Berechtigung zum Anlegen verarbeiteter Objekte für Prozess '&1'"
 #: MESS/ZPRC_PROCESS_MESSAGE003/TEXT, maxlen=73
 msgid "No authorization to create runs with the run name '&1'"
 msgstr "Keine Berechtigung zum Anlegen von Läufen mit dem Laufnamen '&1'"
+
+#: MESS/ZPRC_PROCESS_MESSAGE040/TEXT, maxlen=73
+msgid "Notification of a Completed Run"
+msgstr "Benachrichtigung über beendeten Lauf"
 
 #: MSAG/ZPRC_PROCESS_MESSAGE/STEXT, maxlen=60
 msgid "Process Message"
@@ -124,6 +140,10 @@ msgstr "Kurzdump &1 in Programm &2 (ST22)"
 #: MESS/ZPRC_PROCESS_MESSAGE027/TEXT, maxlen=73
 msgid "Simulation needs a process with the states START and FINISHED only (&1)"
 msgstr "Simulation nur für Prozesse mit den Zuständen START und FINISHED (&1)"
+
+#: MESS/ZPRC_PROCESS_MESSAGE037/TEXT, maxlen=73
+msgid "Start"
+msgstr "Start"
 
 #: MESS/ZPRC_PROCESS_MESSAGE002/TEXT, maxlen=73
 msgid "Step failed without error message"

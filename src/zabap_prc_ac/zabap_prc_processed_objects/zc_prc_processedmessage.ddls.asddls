@@ -41,8 +41,18 @@ define view entity ZC_PRC_ProcessedMessage
       MessageVariable3,
       MessageVariable4,
       IsHeader,
+      @ObjectModel.text.element: [ 'StartStateText' ]
+      @UI.textArrangement: #TEXT_FIRST
       StartState,
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'Start State Text'
+      virtual StartStateText : abap.char(60),
+      @ObjectModel.text.element: [ 'EndStateText' ]
+      @UI.textArrangement: #TEXT_FIRST
       EndState,
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
+      @EndUserText.label: 'End State Text'
+      virtual EndStateText : abap.char(60),
       CreatedBy,
       CreatedAt,
 
