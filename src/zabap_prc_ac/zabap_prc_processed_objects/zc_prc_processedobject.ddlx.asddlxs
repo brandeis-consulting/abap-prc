@@ -47,4 +47,8 @@ annotate entity ZC_PRC_ProcessedObject with
                  targetElement: '_AdditionalMessages',
                  targetQualifier: 'pvNewestFirst' } ]
   UUID;
+
+  // No column: a host app shows the objects of one process, its name is the same in every row
+  @UI.lineItem: null
+  ProcessName;
 }
