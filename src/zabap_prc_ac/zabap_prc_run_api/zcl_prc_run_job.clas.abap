@@ -13,7 +13,7 @@
 "! not. The result per object shows in the numbers of errors and successes.
 "! If the run job itself cannot continue, ABORT_RUN stops it: the reason goes to
 "! the application log (external ID = run UUID; if no run exists yet, the
-"! application name) and to the run (status aborted), and the job ends with
+"! run name) and to the run (status aborted), and the job ends with
 "! CX_APJ_RT_CONTENT.
 "!
 "! <h2>Selection</h2>
@@ -75,8 +75,8 @@ CLASS zcl_prc_run_job DEFINITION
     "! @parameter r_process | Process name and process class.
     METHODS get_process ABSTRACT RETURNING VALUE(r_process) TYPE ty_process.
 
-    "! Application of the run: shown in the Runs app, checked against ZPRC_RUN-ZPRCRUNAPP.
-    "! @parameter r_application_name | Name of the application applying the run pattern.
+    "! Name of the run: shown as Run Name in the app Run, checked against ZPRC_RUN-ZPRCRUNAPP.
+    "! @parameter r_application_name | Run name.
     METHODS get_application_name ABSTRACT RETURNING VALUE(r_application_name) TYPE zprc_run_app_name.
 
     "! Fills a typed range from a select option; empty (= all) if not supplied.
@@ -96,7 +96,7 @@ CLASS zcl_prc_run_job DEFINITION
     METHODS notify_on_completion RETURNING VALUE(r_notify) TYPE abap_bool.
 
     "! Stops the run job: discards open changes, writes the reason to the
-    "! application log (external ID = run UUID, without run the application name)
+    "! application log (external ID = run UUID, without a run: the run name)
     "! and to the run (status aborted), notifies the user who started the run
     "! (NOTIFY_ON_COMPLETION) and raises CX_APJ_RT_CONTENT with the reason.
     "!
@@ -155,7 +155,7 @@ CLASS zcl_prc_run_job DEFINITION
                      RETURNING VALUE(r_message) TYPE symsg.
     "! The whole log at the application job: start of the run, the messages of all
     "! packages (step log, external ID = run UUID) and the end - finished or the
-    "! reason of the abort. Own log with the application name as external ID, so the
+    "! reason of the abort. Own log with the run name as external ID, so the
     "! logs of the run are not doubled. Only in an application job.
     "!
     "! @parameter i_reason | Reason of the abort; initial when the run has finished.
@@ -564,7 +564,7 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
             FIELDS TotalNumber
             WHERE UUID = @mv_current_run_uuid
             INTO @DATA(total_number).
-          " Run &1 of application &2: &3 objects selected
+          " Run &1 (run name &2): &3 objects selected
           DATA(start) = _message( i_number = '012'
                                   i_v1     = mv_current_run_uuid
                                   i_v2     = get_application_name( )
@@ -630,7 +630,7 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
       INTO @DATA(application_name).
     IF sy-subrc = 0 AND application_name <> get_application_name( ).
       " MV_CURRENT_RUN_UUID stays initial, so ABORT_RUN does not change the run
-      " Run &1 does not belong to application &2
+      " Run &1 does not have the run name &2
       abort_run( _message( i_number = '015' i_v1 = run_uuid i_v2 = get_application_name( ) ) ).
     ENDIF.
   ENDMETHOD.
@@ -646,7 +646,7 @@ CLASS zcl_prc_run_job IMPLEMENTATION.
       mv_current_run_uuid = uuid_parameter-low.
     ENDIF.
 
-    " No authorization to start runs of application &1
+    " No authorization to start runs with the run name &1
     abort_run( _message( i_number = '014' i_v1 = get_application_name( ) ) ).
   ENDMETHOD.
 ENDCLASS.

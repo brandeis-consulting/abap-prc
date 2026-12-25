@@ -85,7 +85,7 @@ CLASS ltc_run_mail IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = mail-subject
                                         exp = `ABAP Processing Center: run of MY_APP completed successfully` ).
     cl_abap_unit_assert=>assert_char_cp( act = mail-body_html
-                                         exp = '*application <strong>MY_APP</strong> completed successfully.*' ).
+                                         exp = '*run <strong>MY_APP</strong> completed successfully.*' ).
     cl_abap_unit_assert=>assert_char_cp( act = mail-body_html exp = '*<th>Started</th><th>Ended</th>*' ).
     cl_abap_unit_assert=>assert_char_cp( act = mail-body_html exp = '*Show the run in the Processing Center*' ).
     cl_abap_unit_assert=>assert_char_cp( act = mail-body_html exp = '*Please do not reply.*' ).
@@ -99,7 +99,7 @@ CLASS ltc_run_mail IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = mail-subject
                                         exp = `ABAP Processing Center: Lauf von MY_APP wurde erfolgreich beendet` ).
     cl_abap_unit_assert=>assert_char_cp( act = mail-body_html
-                                         exp = '*Anwendung <strong>MY_APP</strong> wurde erfolgreich beendet.*' ).
+                                         exp = '*Lauf <strong>MY_APP</strong> wurde erfolgreich beendet.*' ).
     cl_abap_unit_assert=>assert_char_cp( act = mail-body_html exp = '*<th>Gestartet</th><th>Beendet</th>*' ).
     cl_abap_unit_assert=>assert_char_cp( act = mail-body_html exp = '*Lauf im Processing Center anzeigen*' ).
     cl_abap_unit_assert=>assert_char_cp( act = mail-body_html exp = '*Bitte nicht antworten.*' ).

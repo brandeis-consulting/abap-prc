@@ -72,13 +72,13 @@
      <SPRSL>E</SPRSL>
      <ARBGB>ZPRC_RUN</ARBGB>
      <MSGNR>011</MSGNR>
-     <TEXT>The run could not be created for application &amp;1</TEXT>
+     <TEXT>The run could not be created (run name &amp;1)</TEXT>
     </T100>
     <T100>
      <SPRSL>E</SPRSL>
      <ARBGB>ZPRC_RUN</ARBGB>
      <MSGNR>012</MSGNR>
-     <TEXT>Run &amp;1 of application &amp;2: &amp;3 objects selected</TEXT>
+     <TEXT>Run &amp;1 (run name &amp;2): &amp;3 objects selected</TEXT>
     </T100>
     <T100>
      <SPRSL>E</SPRSL>
@@ -90,13 +90,13 @@
      <SPRSL>E</SPRSL>
      <ARBGB>ZPRC_RUN</ARBGB>
      <MSGNR>014</MSGNR>
-     <TEXT>No authorization to start runs of application &amp;1</TEXT>
+     <TEXT>No authorization to start runs with the run name &amp;1</TEXT>
     </T100>
     <T100>
      <SPRSL>E</SPRSL>
      <ARBGB>ZPRC_RUN</ARBGB>
      <MSGNR>015</MSGNR>
-     <TEXT>Run &amp;1 does not belong to application &amp;2</TEXT>
+     <TEXT>Run &amp;1 does not have the run name &amp;2</TEXT>
     </T100>
     <T100>
      <SPRSL>E</SPRSL>

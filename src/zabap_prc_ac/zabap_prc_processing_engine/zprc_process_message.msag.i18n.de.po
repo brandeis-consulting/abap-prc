@@ -38,8 +38,8 @@ msgid "No authorization to create processed objects for process '&1'"
 msgstr "Keine Berechtigung zum Anlegen verarbeiteter Objekte für Prozess '&1'"
 
 #: MESS/ZPRC_PROCESS_MESSAGE003/TEXT, maxlen=73
-msgid "No authorization to create runs for application '&1'"
-msgstr "Keine Berechtigung zum Anlegen von Läufen für Anwendung '&1'"
+msgid "No authorization to create runs with the run name '&1'"
+msgstr "Keine Berechtigung zum Anlegen von Läufen mit dem Laufnamen '&1'"
 
 #: MSAG/ZPRC_PROCESS_MESSAGE/STEXT, maxlen=60
 msgid "Process Message"

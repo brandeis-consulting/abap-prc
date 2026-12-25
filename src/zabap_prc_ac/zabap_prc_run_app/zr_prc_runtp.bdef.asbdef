@@ -19,7 +19,7 @@ with additional save and cleanup
 lock master
 authorization master ( instance )
 {
-  // Everybody may call create and initiateRun; the precheck checks the application name.
+  // Everybody may call create and initiateRun; the precheck checks the run name.
   // No "authorization : none" on create: not supported in S/4HANA 2023. Without global
   // authorization, create is not subject to the instance authorization anyway.
   create ( precheck );

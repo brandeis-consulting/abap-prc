@@ -1,6 +1,6 @@
 "! <p class="shorttext synchronized">Run interface</p>
 "! Types and constants of the run pattern. Application specific values - job
-"! template and application name - belong to the job of the application
+"! template and run name - belong to the job of the application
 "! (see ZCL_PRC_RUN_JOB=>GET_APPLICATION_NAME), not here.
 INTERFACE zif_prc_run
   PUBLIC.

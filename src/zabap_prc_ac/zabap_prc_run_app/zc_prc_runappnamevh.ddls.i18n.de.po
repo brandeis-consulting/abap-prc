@@ -6,9 +6,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: DDLS/ZC_PRC_RUNAPPNAMEVH/00001 DDDDLSRC02BT, maxlen=60
-msgid "Application Name Value Help"
-msgstr "Wertehilfe Anwendungsname"
-
 #: DDLT/ZC_PRC_RUNAPPNAMEVH/00001 DDDDLSRCT, maxlen=60
-msgid "Execution Type Value Help"
-msgstr "Wertehilfe Ausführungsart"
+msgid "Run Name Value Help"
+msgstr "Wertehilfe Laufname"

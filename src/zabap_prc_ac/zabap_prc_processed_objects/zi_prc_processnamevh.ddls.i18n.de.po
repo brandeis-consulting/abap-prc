@@ -6,9 +6,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: DDLS/ZI_PRC_PROCESSNAMEVH/00001 DDDDLSRC02BT, maxlen=60
-msgid "Available application Names"
-msgstr "Verfügbare Anwendungsnamen"
+msgid "Available Process Names"
+msgstr "Verfügbare Prozessnamen"
 
 #: DDLT/ZI_PRC_PROCESSNAMEVH/00001 DDDDLSRCT, maxlen=60
-msgid "Value Help for available application Names"
-msgstr "Wertehilfe für verfügbare Anwendungsnamen"
+msgid "Value Help for Available Process Names"
+msgstr "Wertehilfe für verfügbare Prozessnamen"

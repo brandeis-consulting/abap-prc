@@ -6,5 +6,5 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: DOMA/ZPRC_RUN_APP_NAME/DDTEXT A, maxlen=60
-msgid "Name of applications applying the RUN pattern"
-msgstr "Name der Anwendungen mit RUN-Muster"
+msgid "Name of a run"
+msgstr "Name eines Laufs"

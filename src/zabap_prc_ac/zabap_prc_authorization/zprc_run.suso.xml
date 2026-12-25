@@ -11,7 +11,7 @@
    <TOBJT>
     <LANGU>E</LANGU>
     <OBJECT>ZPRC_RUN</OBJECT>
-    <TTEXT>ABAP-PRC: Run Application</TTEXT>
+    <TTEXT>ABAP-PRC: Run Name</TTEXT>
    </TOBJT>
    <TOBJVORFLG>
     <OBJCT>ZPRC_RUN</OBJCT>

@@ -6,9 +6,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: DDLS/ZI_PRC_PROCESSEDOBJECTAGGR/00001 DDDDLSRC02BT, maxlen=60
+#: DDLT/ZI_PRC_PROCESSEDOBJECTAGGR/00001 DDDDLSRCT, maxlen=60
 msgid "Process Object Aggregates"
 msgstr "Aggregate der verarbeiteten Objekte"
-
-#: DDLT/ZI_PRC_PROCESSEDOBJECTAGGR/00001 DDDDLSRCT, maxlen=60
-msgid "Value Help for available application Names"
-msgstr "Wertehilfe für verfügbare Anwendungsnamen"

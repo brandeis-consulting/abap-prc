@@ -10,11 +10,11 @@
     <SCRLEN1>10</SCRLEN1>
     <SCRLEN2>20</SCRLEN2>
     <SCRLEN3>40</SCRLEN3>
-    <DDTEXT>Names of applications applying the RUN pattern</DDTEXT>
-    <REPTEXT>Application Name</REPTEXT>
-    <SCRTEXT_S>App Name</SCRTEXT_S>
-    <SCRTEXT_M>Application Name</SCRTEXT_M>
-    <SCRTEXT_L>Application Name</SCRTEXT_L>
+    <DDTEXT>Name of a run</DDTEXT>
+    <REPTEXT>Run Name</REPTEXT>
+    <SCRTEXT_S>Run Name</SCRTEXT_S>
+    <SCRTEXT_M>Run Name</SCRTEXT_M>
+    <SCRTEXT_L>Run Name</SCRTEXT_L>
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
     <ABAP_LANGUAGE_VERSION>5</ABAP_LANGUAGE_VERSION>

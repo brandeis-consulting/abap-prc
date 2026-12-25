@@ -22,8 +22,8 @@ msgid "Job template &1 does not exist or you are not authorized to schedule it"
 msgstr "Jobvorlage &1 existiert nicht oder Sie dürfen sie nicht einplanen"
 
 #: MESS/ZPRC_RUN 014/TEXT, maxlen=73
-msgid "No authorization to start runs of application &1"
-msgstr "Keine Berechtigung, Runs der Anwendung &1 zu starten"
+msgid "No authorization to start runs with the run name &1"
+msgstr "Keine Berechtigung, Läufe mit dem Laufnamen &1 zu starten"
 
 #: MESS/ZPRC_RUN 020/TEXT, maxlen=73
 msgid "Nothing deleted: the retention period must be at least 1 day, not &1"
@@ -41,29 +41,29 @@ msgstr "Operator &1 der Selektionsoption &2 wird nicht unterstützt"
 msgid "Parameter &1 is not defined in job &2"
 msgstr "Parameter &1 ist in Job &2 nicht definiert"
 
+#: MESS/ZPRC_RUN 012/TEXT, maxlen=73
+msgid "Run &1 (run name &2): &3 objects selected"
+msgstr "Lauf &1 (Laufname &2): &3 Objekte selektiert"
+
 #: MESS/ZPRC_RUN 008/TEXT, maxlen=73
 msgid "Run &1 aborted, see the application log for details"
 msgstr "Lauf &1 abgebrochen, Details siehe Anwendungsprotokoll"
 
 #: MESS/ZPRC_RUN 015/TEXT, maxlen=73
-msgid "Run &1 does not belong to application &2"
-msgstr "Lauf &1 gehört nicht zur Anwendung &2"
+msgid "Run &1 does not have the run name &2"
+msgstr "Lauf &1 hat nicht den Laufnamen &2"
 
 #: MESS/ZPRC_RUN 013/TEXT, maxlen=73
 msgid "Run &1 finished"
 msgstr "Run &1 beendet"
-
-#: MESS/ZPRC_RUN 012/TEXT, maxlen=73
-msgid "Run &1 of application &2: &3 objects selected"
-msgstr "Run &1 der Anwendung &2: &3 Objekte selektiert"
 
 #: MESS/ZPRC_RUN 019/TEXT, maxlen=73
 msgid "Simulation, last change before &1 (&2 days): objects &3, runs &4"
 msgstr "Simulation, letzte Änderung vor &1 (&2 Tage): Objekte &3, Läufe &4"
 
 #: MESS/ZPRC_RUN 011/TEXT, maxlen=73
-msgid "The run could not be created for application &1"
-msgstr "Der Lauf für Anwendung &1 konnte nicht angelegt werden"
+msgid "The run could not be created (run name &1)"
+msgstr "Der Lauf konnte nicht angelegt werden (Laufname &1)"
 
 #: MESS/ZPRC_RUN 004/TEXT, maxlen=73
 msgid "Unexpected error while creating the run of job &1"

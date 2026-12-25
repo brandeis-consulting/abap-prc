@@ -8,7 +8,7 @@
     <DATATYPE>CHAR</DATATYPE>
     <LENG>000020</LENG>
     <OUTPUTLEN>000020</OUTPUTLEN>
-    <DDTEXT>Name of applications applying the RUN pattern</DDTEXT>
+    <DDTEXT>Name of a run</DDTEXT>
     <DOMMASTER>E</DOMMASTER>
     <ABAP_LANGUAGE_VERSION>5</ABAP_LANGUAGE_VERSION>
    </DD01V>

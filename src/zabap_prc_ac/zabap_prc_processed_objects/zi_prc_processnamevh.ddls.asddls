@@ -1,5 +1,5 @@
 @AccessControl.authorizationCheck: #CHECK
-@EndUserText.label: 'Available application Names'
+@EndUserText.label: 'Available Process Names'
 @Search.searchable: true
 // Reads the table directly: a view on ZI_/ZR_PRC_ProcessedObject inherits the
 // value help annotation of ProcessName and would point to itself (dump in the app).

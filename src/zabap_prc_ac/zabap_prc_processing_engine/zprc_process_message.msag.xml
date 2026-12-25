@@ -24,7 +24,7 @@
      <SPRSL>E</SPRSL>
      <ARBGB>ZPRC_PROCESS_MESSAGE</ARBGB>
      <MSGNR>003</MSGNR>
-     <TEXT>No authorization to create runs for application &apos;&amp;1&apos;</TEXT>
+     <TEXT>No authorization to create runs with the run name &apos;&amp;1&apos;</TEXT>
     </T100>
     <T100>
      <SPRSL>E</SPRSL>

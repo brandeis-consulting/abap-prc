@@ -1,6 +1,6 @@
 @AbapCatalog.viewEnhancementCategory: [ #NONE ]
 @AccessControl.authorizationCheck: #CHECK
-@EndUserText.label: 'Application Name Value Help'
+@EndUserText.label: 'Run Name Value Help'
 @ObjectModel.resultSet.sizeCategory: #XS
 
 define view entity ZC_PRC_RunAppNameVH

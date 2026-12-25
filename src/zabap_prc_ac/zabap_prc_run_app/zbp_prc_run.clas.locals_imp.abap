@@ -103,7 +103,7 @@ CLASS lhc_Run IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD precheck_create.
-    " Everybody may call create, the application name decides (ZPRC_RUN, activity 01).
+    " Everybody may call create, the run name decides (ZPRC_RUN, activity 01).
     " The framework calls in privileged mode, so the check only applies to direct callers.
     cl_abap_behv_aux=>get_current_context( IMPORTING privileged = DATA(privileged) ).
 
@@ -198,7 +198,7 @@ CLASS lhc_Run IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD precheck_initiaterun.
-    " Same check as for create, based on the application name of the parameter
+    " Same check as for create, based on the run name of the parameter
     LOOP AT keys INTO DATA(key).
       IF zcl_prc_auth_run=>is_authorized( i_application_name = key-%param-applicationName
                                           i_activity         = zcl_prc_auth_run=>co_activity-create ) = abap_false.
@@ -272,7 +272,7 @@ CLASS lhc_Run IMPLEMENTATION.
                REPORTED DATA(create_reported)
                MAPPED DATA(create_mapped).
         IF create_failed IS NOT INITIAL OR create_mapped-run IS INITIAL.
-          " The run could not be created for application &1
+          " The run could not be created (run name &1)
           error = VALUE #( msgid = 'ZPRC_RUN' msgno = '011' msgv1 = key-%param-applicationName ).
         ENDIF.
       ENDIF.

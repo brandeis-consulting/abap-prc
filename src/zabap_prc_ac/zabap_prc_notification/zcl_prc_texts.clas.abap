@@ -150,8 +150,8 @@ CLASS zcl_prc_texts IMPLEMENTATION.
           english = `Run of &1 &2`
           german  = `Lauf von &1 &2` )
         ( id      = co_text-run_intro
-          english = `The run of application <strong>&1</strong> &2.`
-          german  = `Der Lauf der Anwendung <strong>&1</strong> &2.` )
+          english = `The run <strong>&1</strong> &2.`
+          german  = `Der Lauf <strong>&1</strong> &2.` )
         ( id      = co_text-run_aborted
           english = `was aborted`
           german  = `wurde abgebrochen` )
