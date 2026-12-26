@@ -9,9 +9,11 @@ CLASS zcl_prc_message_mapper DEFINITION PUBLIC FINAL CREATE PRIVATE.
 
     "! Wraps a plain text into message SY 499.
     "!
-    "! Uses CL_MESSAGE_HELPER to distribute the text word-wise across the four
-    "! message variables, so up to roughly 200 characters survive readably.
-    "! Longer texts are truncated.
+    "! Distributes the text across the four message variables and cuts it between
+    "! two words: the text of SY 499 puts a space between the variables, so the
+    "! message reads like the original. A word is only cut if it is longer than a
+    "! variable or if the text would otherwise not fit. About 200 characters
+    "! survive, longer texts are truncated.
     "!
     "! The result has no T100 key of its own, so it is not translatable - the
     "! text is frozen in the language it was passed in.
@@ -174,14 +176,41 @@ CLASS ZCL_PRC_MESSAGE_MAPPER IMPLEMENTATION.
 
 
   METHOD from_text.
-    cl_message_helper=>set_msg_vars_for_clike( text ).
+    CONSTANTS co_variables TYPE i VALUE 4.
+    CONSTANTS co_length    TYPE i VALUE 50.
+
     result = VALUE #( msgty = msgty
                       msgid = 'SY'
-                      msgno = '499'
-                      msgv1 = sy-msgv1
-                      msgv2 = sy-msgv2
-                      msgv3 = sy-msgv3
-                      msgv4 = sy-msgv4 ).
+                      msgno = '499' ).
+
+    DATA(rest) = shift_left( val = shift_right( val = text
+                                                sub = ` ` )
+                             sub = ` ` ).
+    DO co_variables TIMES.
+      DATA(rest_capacity) = ( co_variables - sy-index ) * co_length.
+      ASSIGN COMPONENT |MSGV{ sy-index }| OF STRUCTURE result TO FIELD-SYMBOL(<variable>).
+      IF strlen( rest ) <= co_length.
+        <variable> = rest.
+        RETURN.
+      ENDIF.
+
+      " Last space; a space right behind the variable also ends a word
+      DATA(cut) = find( val = substring( val = rest
+                                         len = co_length + 1 )
+                        sub = ` `
+                        occ = -1 ).
+      " No space, or the rest would no longer fit: use the full length
+      IF cut <= 0 OR strlen( shift_left( val = substring( val = rest
+                                                          off = cut )
+                                         sub = ` ` ) ) > rest_capacity.
+        cut = co_length.
+      ENDIF.
+      <variable> = substring( val = rest
+                              len = cut ).
+      rest = shift_left( val = substring( val = rest
+                                          off = cut )
+                         sub = ` ` ).
+    ENDDO.
   ENDMETHOD.
 
 
