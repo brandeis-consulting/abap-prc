@@ -138,7 +138,8 @@ annotate entity ZI_PRC_ProcessedObject with
   @UI.lineItem: [ { position: 45, importance: #MEDIUM } ]
   RetryCount;
 
-  // Interval filter: last processing of the object
+  // Interval filter: last change of the object, by a step or by a resume
+  @EndUserText.label: 'Last Changed At'
   @Consumption.filter: { selectionType: #INTERVAL, multipleSelections: false }
   @UI.selectionField: [ { position: 40 } ]
   @UI.fieldGroup: [ { position: 10, qualifier: 'qExecInfos' } ]
@@ -146,6 +147,7 @@ annotate entity ZI_PRC_ProcessedObject with
   LastChangedAt;
 
   // Value help: users who appear on processed objects
+  @EndUserText.label: 'Last Changed By'
   @Consumption.valueHelpDefinition: [ { entity: { name: 'ZI_PRC_UserVH', element: 'UserID' } } ]
   @UI.fieldGroup: [ { position: 20, qualifier: 'qExecInfos' } ]
   @UI.lineItem: [ { position: 120, importance: #MEDIUM } ]
