@@ -10,10 +10,14 @@ msgid "End State"
 msgstr "Endzustand"
 
 #: TLGS/DDLXZI_PRC_PROCESSEDMESSAGE 06/0000020005TEXT, maxlen=255
+msgid "Message Severity"
+msgstr "Schweregrad der Nachricht"
+
+#: TLGS/DDLXZI_PRC_PROCESSEDMESSAGE 06/0000030005TEXT, maxlen=255
 msgid "Message Text"
 msgstr "Nachrichtentext"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDMESSAGE 06/0000030005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDMESSAGE 06/0000040005TEXT, maxlen=255
 msgid "Start State"
 msgstr "Startzustand"
 

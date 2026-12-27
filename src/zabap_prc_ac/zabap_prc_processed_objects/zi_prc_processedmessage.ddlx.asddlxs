@@ -20,6 +20,10 @@ annotate entity ZI_PRC_ProcessedMessage with
                     criticalityRepresentation: #WITH_ICON } ]
   MessageText;
 
+  // Inherited by step, object and message group
+  @EndUserText.label: 'Message Severity'
+  MessageSeverity;
+
   @EndUserText.label: 'Start State'
   @UI.lineItem: [ { position: 20 } ]
   StartState;
