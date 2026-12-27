@@ -5,7 +5,8 @@ annotate entity ZC_PRC_ProcessedObject with
 {
   // Facets as in ZI_PRC_ProcessedObject, but the tables reference the presentation
   // variant pvNewestFirst of their target - the newest step and message first
-  @UI.facet: [ { id: 'idCollection', type: #COLLECTION, label: 'Processed Object' },
+  @UI.facet: [ { purpose: #HEADER, type: #FIELDGROUP_REFERENCE, targetQualifier: 'qHeader', position: 10 },
+               { id: 'idCollection', type: #COLLECTION, label: 'Processed Object' },
                { id: 'idLatestInformation',
                  parentId: 'idCollection',
                  type: #FIELDGROUP_REFERENCE,

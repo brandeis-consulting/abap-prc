@@ -21,10 +21,6 @@ msgstr "Angelegt von"
 msgid "Current Status"
 msgstr "Aktueller Status"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000030005TEXT, maxlen=255
-msgid "Do Not Process Before"
-msgstr "Nicht verarbeiten vor"
-
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000240005TEXT, maxlen=255
 msgid "Error Handling"
 msgstr "Fehlerbehandlung"
@@ -39,7 +35,7 @@ msgstr "Name der Factory-Klasse"
 
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000070005TEXT, maxlen=255
 msgid "Mail Address for error reporting"
-msgstr "Mail-Adresse für Fehlermeldungen"
+msgstr "Mail-Adresse für Fehlernachrichten"
 
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000100005TEXT, maxlen=255
 msgid "Message"
@@ -47,7 +43,7 @@ msgstr "Nachricht"
 
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000080005TEXT, maxlen=255
 msgid "Message Severity"
-msgstr "Schweregrad"
+msgstr "Schweregrad der Nachricht"
 
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000090005TEXT, maxlen=255
 msgid "Message Severity Code"
@@ -56,6 +52,14 @@ msgstr "Schweregrad-Code"
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000140005TEXT, maxlen=255
 msgid "Next Retry"
 msgstr "Nächste Wiederholung"
+
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000030005TEXT, maxlen=255
+msgid "Process From"
+msgstr "Verarbeiten ab"
+
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000160005TEXT, maxlen=255
+msgid "Process State"
+msgstr "Prozesszustand"
 
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000040005TEXT, maxlen=255
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000190005TEXT, maxlen=255
@@ -70,7 +74,6 @@ msgstr "IDs des verarbeiteten Objekts"
 msgid "Processed Object UUID"
 msgstr "UUID des verarbeiteten Objekts"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000170005TEXT, maxlen=255
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000250005TEXT, maxlen=255
 msgid "Processed Steps"
 msgstr "Verarbeitete Schritte"
@@ -100,13 +103,13 @@ msgstr "Anzahl Wiederholungen"
 msgid "Simulation"
 msgstr "Simulation"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000160005TEXT, maxlen=255
-msgid "State"
-msgstr "Zustand"
-
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000180005TEXT, maxlen=255
 msgid "Step Total"
 msgstr "Schritte gesamt"
+
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000170005TEXT, maxlen=255
+msgid "Steps"
+msgstr "Schritte"
 
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 02/0000010004DESCRIPTION, maxlen=60
 msgid "UI annotations Processed Object"

@@ -3,7 +3,8 @@
 annotate entity ZI_PRC_ProcessedObject with
 
 {
-  @UI.facet: [ { id: 'idCollection', type: #COLLECTION, label: 'Processed Object' },
+  @UI.facet: [ { purpose: #HEADER, type: #FIELDGROUP_REFERENCE, targetQualifier: 'qHeader', position: 10 },
+               { id: 'idCollection', type: #COLLECTION, label: 'Processed Object' },
                { id: 'idLatestInformation',
                  parentId: 'idCollection',
                  type: #FIELDGROUP_REFERENCE,
@@ -74,11 +75,6 @@ annotate entity ZI_PRC_ProcessedObject with
                       position: 10,
                       importance: #HIGH,
                       criticality: 'MessageSeverityCode',
-                      criticalityRepresentation: #WITH_ICON },
-                    { qualifier: 'qHeader',
-                      position: 10,
-                      importance: #HIGH,
-                      criticality: 'MessageSeverityCode',
                       criticalityRepresentation: #WITH_ICON } ]
   @UI.lineItem: [ { position: 10,
                     importance: #HIGH,
@@ -86,7 +82,7 @@ annotate entity ZI_PRC_ProcessedObject with
                     criticalityRepresentation: #WITH_ICON } ]
   MessageText;
 
-  @EndUserText.label: 'Processed Steps'
+  @EndUserText.label: 'Steps'
   @UI.dataPoint: { qualifier: 'StepCounter',
                    visualization: #PROGRESS,
                    targetValueElement: 'StepTotal' }
@@ -98,17 +94,17 @@ annotate entity ZI_PRC_ProcessedObject with
   @UI.selectionField: [ { position: 30 } ]
   MessageSeverity;
 
+  // Second line of the object page title, not repeated in the group Current Status
   @Consumption.valueHelpDefinition: [ { entity: { name: 'ZI_PRC_ProcessNameVH', element: 'ProcessName' } } ]
-  @UI.fieldGroup: [ { position: 3, qualifier: 'qLatestInfos' } ]
   @UI.identification: [ { position: 3 } ]
   @UI.lineItem: [ { position: 18, importance: #MEDIUM } ]
   @UI.selectionField: [ { position: 11 } ]
   ProcessName;
 
+  // In the header of the object page, not repeated in the group Current Status
   @Consumption.valueHelpDefinition: [ { entity: { name: 'ZI_PRC_StateVH', element: 'State' } } ]
-  @EndUserText.label: 'State'
-  @UI.fieldGroup: [ { position: 20, qualifier: 'qHeader'     },
-                    { position: 20, qualifier: 'qLatestInfos' } ]
+  @EndUserText.label: 'Process State'
+  @UI.fieldGroup: [ { position: 20, qualifier: 'qHeader' } ]
   @UI.lineItem: [ { position: 20, importance: #MEDIUM } ]
   @UI.selectionField: [ { position: 20 } ]
   State;
@@ -119,7 +115,7 @@ annotate entity ZI_PRC_ProcessedObject with
   @UI.hidden: true
   Simulation;
 
-  @EndUserText.label: 'Do Not Process Before'
+  @EndUserText.label: 'Process From'
   @UI.fieldGroup: [ { position: 30, qualifier: 'qQueueAndDelay' } ]
   @UI.lineItem: [ { position: 60, importance: #MEDIUM } ]
   DoNotProcessBefore;
@@ -166,16 +162,14 @@ annotate entity ZI_PRC_ProcessedObject with
   @EndUserText.label: 'Factory Class Name'
   FactoryClassName;
 
-  // Interval filter: creation of the object
+  // Interval filter by Adapt Filters: creation of the object
   @EndUserText.label: 'Created At'
   @Consumption.filter: { selectionType: #INTERVAL, multipleSelections: false }
-  @UI.selectionField: [ { position: 35 } ]
   @UI.fieldGroup: [ { position: 5, qualifier: 'qExecInfos' } ]
   CreatedAt;
 
   @Consumption.valueHelpDefinition: [ { entity: { name: 'ZI_PRC_UserVH', element: 'UserID' } } ]
   @EndUserText.label: 'Created By'
-  @UI.selectionField: [ { position: 45 } ]
   @UI.fieldGroup: [ { position: 7, qualifier: 'qExecInfos' } ]
   CreatedBy;
 

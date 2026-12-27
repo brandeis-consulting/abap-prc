@@ -13,6 +13,10 @@ msgstr "Fehler"
 msgid "Message"
 msgstr "Nachricht"
 
+#: DDLS/ZC_PRC_PROCESSEDOBJECTTP/00004 DDDDLSRC03NT FIELDLABEL, maxlen=250
+msgid "Process State Text"
+msgstr "Text Prozesszustand"
+
 #: DDLS/ZC_PRC_PROCESSEDOBJECTTP/00003 DDDDLSRC03NT FIELDLABEL, maxlen=250
 msgid "Process Text"
 msgstr "Prozesstext"
@@ -34,10 +38,6 @@ msgstr "Verarbeitete Objekte"
 #: DDLS/ZC_PRC_PROCESSEDOBJECTTP/00010 DDFIELDANNOT, maxlen=255
 msgid "Resume Processing"
 msgstr "Verarbeitung fortsetzen"
-
-#: DDLS/ZC_PRC_PROCESSEDOBJECTTP/00004 DDDDLSRC03NT FIELDLABEL, maxlen=250
-msgid "State Text"
-msgstr "Zustandstext"
 
 #: DDLS/ZC_PRC_PROCESSEDOBJECTTP/00008 DDHEADANNOT, maxlen=255
 msgid "Success"

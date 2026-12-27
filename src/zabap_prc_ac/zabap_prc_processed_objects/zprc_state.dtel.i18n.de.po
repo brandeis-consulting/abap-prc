@@ -9,6 +9,9 @@ msgstr ""
 #: DTEL/ZPRC_STATE/REPTEXT, maxlen=55
 #: DTEL/ZPRC_STATE/SCRTEXT_L, maxlen=40
 #: DTEL/ZPRC_STATE/SCRTEXT_M, maxlen=20
+msgid "Process State"
+msgstr "Prozesszustand"
+
 #: DTEL/ZPRC_STATE/SCRTEXT_S, maxlen=10
 msgid "State"
 msgstr "Zustand"

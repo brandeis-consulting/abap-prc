@@ -125,7 +125,7 @@ CLASS zcl_prc_texts IMPLEMENTATION.
           german  = `Objekt` )
         ( id      = co_text-message
           english = `Message`
-          german  = `Meldung` )
+          german  = `Nachricht` )
         ( id      = co_text-last_processed
           english = `Last processed`
           german  = `Zuletzt verarbeitet` )
@@ -137,7 +137,7 @@ CLASS zcl_prc_texts IMPLEMENTATION.
           german  = `Alle Objekte mit Fehlern im Processing Center anzeigen` )
         ( id      = co_text-show_messages
           english = `Show the errors by message and resume all objects of a message`
-          german  = `Fehler nach Meldung anzeigen und alle Objekte einer Meldung fortsetzen` )
+          german  = `Fehler nach Nachricht anzeigen und alle Objekte einer Nachricht fortsetzen` )
         ( id      = co_text-action_required
           english = `<strong>Action required:</strong> please resolve the errors and resume the ` &&
                     `processing.`

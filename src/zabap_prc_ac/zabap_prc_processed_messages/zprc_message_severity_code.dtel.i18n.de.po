@@ -7,7 +7,7 @@ msgstr ""
 
 #: DTEL/ZPRC_MESSAGE_SEVERITY_CODE/DDTEXT, maxlen=60
 msgid "Message Severity"
-msgstr "Schweregrad"
+msgstr "Schweregrad der Nachricht"
 
 #: DTEL/ZPRC_MESSAGE_SEVERITY_CODE/SCRTEXT_L, maxlen=40
 msgid "Message Severity Code"

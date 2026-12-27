@@ -10,7 +10,7 @@
 @UI.headerInfo: { typeName: 'Processed Object',
                   typeNamePlural: 'Processed Objects',
                   title: { type: #STANDARD, value: 'ExternalProcessedObjectID' },
-                  description: { type: #STANDARD, value: 'MessageTextTranslated' },
+                  description: { type: #STANDARD, value: 'ProcessName' },
                   typeImageUrl: 'sap-icon://blank-tag' }
 
 @UI.lineItem: [ { criticality: 'MessageSeverityCode' } ]
@@ -84,7 +84,7 @@ define root view entity ZC_PRC_ProcessedObjectTP
       @UI.textArrangement: #TEXT_FIRST
       State,
       @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_NAME_TEXT'
-      @EndUserText.label: 'State Text'
+      @EndUserText.label: 'Process State Text'
       virtual StateText : abap.char(60),
 
       @Search.defaultSearchElement: true
@@ -105,11 +105,6 @@ define root view entity ZC_PRC_ProcessedObjectTP
       @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_PRC_MESSAGE_TEXT'
       @EndUserText.label: 'Message'
       @UI.fieldGroup: [ { qualifier: 'qLatestInfos',
-                          position: 10,
-                          importance: #HIGH,
-                          criticality: 'MessageSeverityCode',
-                          criticalityRepresentation: #WITH_ICON },
-                        { qualifier: 'qHeader',
                           position: 10,
                           importance: #HIGH,
                           criticality: 'MessageSeverityCode',

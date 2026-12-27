@@ -27,7 +27,7 @@ msgstr "Nachrichtennummer"
 
 #: TLGS/DDLXZI_PRC_HEADERMESSAGEGROUP 06/0000040005TEXT, maxlen=255
 msgid "Message Severity"
-msgstr "Schweregrad"
+msgstr "Schweregrad der Nachricht"
 
 #: TLGS/DDLXZI_PRC_HEADERMESSAGEGROUP 06/0000050005TEXT, maxlen=255
 msgid "Message Severity Code"

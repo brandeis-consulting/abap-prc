@@ -107,7 +107,7 @@ msgstr "Verarbeitungsschritt abgebrochen: &1&2&3&4"
 
 #: MESS/ZPRC_PROCESS_MESSAGE023/TEXT, maxlen=73
 msgid "Program error: success message &1 &2 has type &3 (allowed: S, I, W)"
-msgstr "Programmfehler: Erfolgsmeldung &1 &2 hat Typ &3 (erlaubt: S, I, W)"
+msgstr "Programmfehler: Erfolgsnachricht &1 &2 hat Typ &3 (erlaubt: S, I, W)"
 
 #: MESS/ZPRC_PROCESS_MESSAGE031/TEXT, maxlen=73
 msgid "Run &1 does not exist or no authorization to add objects to it"
@@ -147,7 +147,7 @@ msgstr "Start"
 
 #: MESS/ZPRC_PROCESS_MESSAGE002/TEXT, maxlen=73
 msgid "Step failed without error message"
-msgstr "Schritt ohne Fehlermeldung fehlgeschlagen"
+msgstr "Schritt ohne Fehlernachricht fehlgeschlagen"
 
 #: MESS/ZPRC_PROCESS_MESSAGE017/TEXT, maxlen=73
 msgid "Step processed successfully"
