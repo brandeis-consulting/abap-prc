@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000280005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000300005TEXT, maxlen=255
 msgid "Additional Messages"
 msgstr "Weitere Nachrichten"
 
@@ -17,15 +17,15 @@ msgstr "Angelegt am"
 msgid "Created By"
 msgstr "Angelegt von"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000220005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000240005TEXT, maxlen=255
 msgid "Current Status"
 msgstr "Aktueller Status"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000260005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000280005TEXT, maxlen=255
 msgid "Error Handling"
 msgstr "Fehlerbehandlung"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000240005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000260005TEXT, maxlen=255
 msgid "Execution Information"
 msgstr "Ausführungsinformationen"
 
@@ -65,16 +65,16 @@ msgstr "Nächste Wiederholung"
 msgid "Process From"
 msgstr "Verarbeiten ab"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000180005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000190005TEXT, maxlen=255
 msgid "Process State"
 msgstr "Prozesszustand"
 
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000040005TEXT, maxlen=255
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000210005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000230005TEXT, maxlen=255
 msgid "Processed Object"
 msgstr "Verarbeitetes Objekt"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000250005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000270005TEXT, maxlen=255
 msgid "Processed Object IDs"
 msgstr "IDs des verarbeiteten Objekts"
 
@@ -82,9 +82,13 @@ msgstr "IDs des verarbeiteten Objekts"
 msgid "Processed Object UUID"
 msgstr "UUID des verarbeiteten Objekts"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000270005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000290005TEXT, maxlen=255
 msgid "Processed Steps"
 msgstr "Verarbeitete Schritte"
+
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000220005TEXT, maxlen=255
+msgid "Processing UUID"
+msgstr "UUID der Verarbeitung"
 
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000130005TEXT, maxlen=255
 msgid "Queue ID"
@@ -94,12 +98,12 @@ msgstr "Queue-ID"
 msgid "Queue Position"
 msgstr "Queue-Position"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000230005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000250005TEXT, maxlen=255
 msgid "Queue and Delay"
 msgstr "Queue und Verzögerung"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000290005TEXT, maxlen=255
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000300005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000310005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000320005TEXT, maxlen=255
 msgid "Resume Processing"
 msgstr "Verarbeitung fortsetzen"
 
@@ -108,14 +112,18 @@ msgid "Retry Count"
 msgstr "Anzahl Wiederholungen"
 
 #: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000170005TEXT, maxlen=255
+msgid "Run UUID"
+msgstr "UUID des Laufs"
+
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000180005TEXT, maxlen=255
 msgid "Simulation"
 msgstr "Simulation"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000200005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000210005TEXT, maxlen=255
 msgid "Step Total"
 msgstr "Schritte gesamt"
 
-#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000190005TEXT, maxlen=255
+#: TLGS/DDLXZI_PRC_PROCESSEDOBJECT 06/0000200005TEXT, maxlen=255
 msgid "Steps"
 msgstr "Schritte"
 

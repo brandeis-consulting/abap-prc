@@ -120,4 +120,8 @@ annotate entity ZI_PRC_Run with
 
   @UI.hidden: true
   MessageSeverity;
+
+  // Links pass it as a filter
+  @EndUserText.label: 'Run UUID'
+  UUID;
 }

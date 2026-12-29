@@ -3,6 +3,8 @@
 annotate entity ZI_PRC_ProcessedObject with
 
 {
+  // Key of the object in ABAP-PRC. Links pass it as a filter
+  @EndUserText.label: 'Processing UUID'
   @UI.facet: [ { purpose: #HEADER, type: #FIELDGROUP_REFERENCE, targetQualifier: 'qHeader', position: 10 },
                { id: 'idCollection', type: #COLLECTION, label: 'Processed Object' },
                { id: 'idLatestInformation',
@@ -60,7 +62,7 @@ annotate entity ZI_PRC_ProcessedObject with
   @UI.hidden: true
   LatestStepUUID;
 
-  @UI.hidden: true
+  @EndUserText.label: 'Run UUID'
   RunUUID;
 
   @EndUserText.label: 'Processed Object'
@@ -69,11 +71,8 @@ annotate entity ZI_PRC_ProcessedObject with
   @UI.lineItem: [ { position: 5, importance: #HIGH } ]
   ExternalProcessedObjectID;
 
-  // On the object page only: neither filter nor column
   @EndUserText.label: 'Processed Object UUID'
-  @Consumption.filter.hidden: true
   @UI.fieldGroup: [ { position: 7, qualifier: 'qProcObjects' } ]
-  @UI.lineItem: [ { position: 900, hidden: true } ]
   ExternalProcessedObjectUUID;
 
   @EndUserText.label: 'Message'
