@@ -47,7 +47,9 @@ annotate entity ZC_PRC_ProcessedObject with
                  position: 50,
                  targetElement: '_AdditionalMessages',
                  targetQualifier: 'pvNewestFirst' } ]
-  // No resume in the row: a host app offers it on the page of the object or in its own action
+  // No button for resumeProcessing: a host app offers its own action or adds the button
+  // in a metadata extension in layer #CUSTOMER
+  @UI.identification: null
   @UI.lineItem: null
   UUID;
 

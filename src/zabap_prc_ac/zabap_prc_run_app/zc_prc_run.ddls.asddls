@@ -12,7 +12,7 @@
 
 @UI.lineItem: [ { criticality: 'MessageSeverity' } ]
 
-// Non-transactional projection for own apps: side effects only. The app of the
+// Non-transactional projection for host apps: side effects only. The app of the
 // PRC uses ZC_PRC_RunTP.
 define root view entity ZC_PRC_Run
   provider contract transactional_query

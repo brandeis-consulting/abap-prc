@@ -14,7 +14,7 @@
 @UI.presentationVariant: [ { sortOrder: [ { by: 'AffectedObjectCount', direction: #DESC } ],
                              visualizations: [ { type: #AS_LINEITEM } ] } ]
 
-// Non-transactional projection for own apps: resume only. The app of the PRC
+// Non-transactional projection for host apps: resume only. The app of the PRC
 // uses ZC_PRC_MessageTP.
 define root view entity ZC_PRC_Message
   provider contract transactional_query

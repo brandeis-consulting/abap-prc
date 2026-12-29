@@ -31,7 +31,7 @@
                                       selectionVariantQualifier: 'sVariantSuccess' },
                                     { presentationVariantQualifier: 'p50Variant' } ]
 
-// Non-transactional projection for own apps: resume and side effects only. The
+// Non-transactional projection for host apps: resume and side effects only. The
 // app of the PRC uses ZC_PRC_ProcessedObjectTP.
 define root view entity ZC_PRC_ProcessedObject
   provider contract transactional_query
