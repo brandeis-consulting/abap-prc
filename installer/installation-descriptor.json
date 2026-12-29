@@ -10,6 +10,7 @@
     { "name": "ZABAP_PRC_AC", "parent": "ZABAP_PROCESSING_CENTER", "languageVersion": "AC", "description": "ABAP-PRC: Core - ABAP Cloud" },
     { "name": "ZABAP_PRC_RUN_APP_2023", "parent": "ZABAP_PRC_AC", "languageVersion": "AC", "stacks": ["2023"], "description": "ABAP-PRC: Run BO - lists filtered in the view (2023)" },
     { "name": "ZABAP_PRC_RUN_APP_2025", "parent": "ZABAP_PRC_AC", "languageVersion": "AC", "stacks": ["2025", "2026"], "description": "ABAP-PRC: Run BO - lists filtered at runtime (from 2025)" },
+    { "name": "ZABAP_PRC_EVENTS_SE_2025", "parent": "ZABAP_PRC_AC", "languageVersion": "AC", "stacks": ["2025", "2026"], "description": "ABAP-PRC: Event side effects (2025 and BTP only)" },
     { "name": "ZABAP_PRC_NAC", "parent": "ZABAP_PROCESSING_CENTER", "languageVersion": "NAC", "description": "ABAP-PRC: Core - Standard ABAP (on-premise only)" },
     { "name": "ZABAP_PRC_TEST_NAC", "parent": "ZABAP_PROCESSING_CENTER_TEST", "languageVersion": "NAC", "description": "ABAP-PRC Test: Standard ABAP (on-premise only)" },
     { "name": "ZABAP_PRC_DEMO_NAC", "parent": "ZABAP_PROCESSING_CENTER_DEMO", "languageVersion": "NAC", "description": "ABAP-PRC Demo: Standard ABAP (on-premise only)" },

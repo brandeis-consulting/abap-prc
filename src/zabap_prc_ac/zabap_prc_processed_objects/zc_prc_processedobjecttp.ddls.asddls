@@ -53,9 +53,7 @@ define root view entity ZC_PRC_ProcessedObjectTP
                         type: #FOR_ACTION,
                         dataAction: 'resumeProcessing',
                         label: 'Resume Processing',
-                        invocationGrouping: #ISOLATED },
-                      // No column. The filter stays: links pass the UUID, the user sees and removes it
-                      { position: 900, hidden: true } ]
+                        invocationGrouping: #ISOLATED } ]
   key UUID,
 
       LatestStepUUID,

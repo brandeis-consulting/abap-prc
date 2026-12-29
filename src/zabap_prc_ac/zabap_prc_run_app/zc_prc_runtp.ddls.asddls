@@ -19,8 +19,6 @@ define root view entity ZC_PRC_RunTP
   provider contract transactional_query
   as projection on ZR_PRC_RunTP
 {
-      // No column. The filter stays: links pass the UUID, the user sees and removes it
-      @UI.lineItem: [ { position: 900, hidden: true } ]
   key UUID,
 
       @ObjectModel.text.element: [ 'ApplicationNameText' ]
