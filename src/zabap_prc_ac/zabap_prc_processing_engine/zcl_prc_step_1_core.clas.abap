@@ -25,6 +25,8 @@ CLASS zcl_prc_step_1_core DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PRIVATE SECTION.
     DATA commit_watch TYPE REF TO zif_prc_commit_watch.
 
+    "! The reason for a failed creation comes from the process loader, e.g. a missing
+    "! release (C1): the exception only says that the class does not exist.
     METHODS create_process IMPORTING i_state          TYPE zif_prc_processing_engine=>ty_state
                            RETURNING VALUE(r_process) TYPE REF TO zif_prc_process.
 
@@ -139,6 +141,13 @@ CLASS zcl_prc_step_1_core IMPLEMENTATION.
     TRY.
         CREATE OBJECT r_process TYPE (i_state-FactoryClassName).
       CATCH cx_sy_create_object_error INTO DATA(error).
+        zcl_prc_process_loader=>get_process( EXPORTING i_class_name = i_state-FactoryClassName
+                                             IMPORTING e_error      = DATA(reason) ).
+        IF reason IS NOT INITIAL.
+          RAISE EXCEPTION TYPE zcx_prc_process_definition
+                MESSAGE ID reason-msgid TYPE 'E' NUMBER reason-msgno
+                WITH reason-msgv1 reason-msgv2 reason-msgv3 reason-msgv4.
+        ENDIF.
         RAISE EXCEPTION TYPE zcx_prc_process_definition
               MESSAGE e005(zprc_process_message) WITH i_state-FactoryClassName
               EXPORTING previous = error.

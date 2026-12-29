@@ -8,8 +8,9 @@
 "! abort the whole session: a processing run with the objects of all processes, or
 "! the list of an app. RTTI reports the same error as the catchable exception
 "! CX_SY_RTTI_SYNTAX_ERROR, so the class is described first and only created if
-"! that works. A class that is neither ABAP Cloud nor released (C1) is reported in the
-"! same way. The result is buffered per session and class.
+"! that works. A class that needs a release (C1) and has none - Standard ABAP or another
+"! software component - is reported in the same way. The result is buffered per session
+"! and class.
 "!
 "! A transition handler in a global class of its own is not covered: RTTI on the
 "! process class does not know it. Load it only where the step session already did.
@@ -22,7 +23,8 @@ CLASS zcl_prc_process_loader DEFINITION
     "! Returns a new instance of the process class.
     "!
     "! @parameter i_class_name | Process class (factory class name of the processed object).
-    "! @parameter e_error      | ZPRC_PROCESS_MESSAGE/021 with the reason; initial if loaded.
+    "! @parameter e_error      | ZPRC_PROCESS_MESSAGE/021 with the reason or /035 for a missing
+    "!                           release (C1); initial if loaded.
     "! @parameter r_process    | New instance; unbound if the class cannot be loaded.
     CLASS-METHODS get_process
       IMPORTING i_class_name     TYPE csequence
@@ -150,7 +152,8 @@ CLASS zcl_prc_process_loader IMPLEMENTATION.
         ENDIF.
 
       CATCH cx_sy_rtti_type_not_released.
-        " Standard ABAP without release contract C1: may not be used from ABAP Cloud
+        " Standard ABAP or another software component without release contract C1:
+        " may not be used from ABAP Cloud
         " Process class &1 is not released for ABAP Cloud: release it with C1
         r_check-error = VALUE #( msgty = 'E'
                                  msgid = 'ZPRC_PROCESS_MESSAGE'
