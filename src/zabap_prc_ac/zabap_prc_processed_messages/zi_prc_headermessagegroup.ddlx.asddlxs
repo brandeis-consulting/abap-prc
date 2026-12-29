@@ -66,5 +66,6 @@ annotate entity ZI_PRC_HeaderMessageGroup with
   MessageVariable4;
 
   @EndUserText.label: 'Message Severity Code'
+  @UI.hidden: true
   MessageSeverityCode;
 }

@@ -60,14 +60,20 @@ annotate entity ZI_PRC_ProcessedObject with
   @UI.hidden: true
   LatestStepUUID;
 
+  @UI.hidden: true
+  RunUUID;
+
   @EndUserText.label: 'Processed Object'
   @UI.selectionField: [ { position: 5 } ]
   @UI.fieldGroup: [ { position: 5, qualifier: 'qProcObjects' } ]
   @UI.lineItem: [ { position: 5, importance: #HIGH } ]
   ExternalProcessedObjectID;
 
+  // On the object page only: neither filter nor column
   @EndUserText.label: 'Processed Object UUID'
+  @Consumption.filter.hidden: true
   @UI.fieldGroup: [ { position: 7, qualifier: 'qProcObjects' } ]
+  @UI.lineItem: [ { position: 900, hidden: true } ]
   ExternalProcessedObjectUUID;
 
   @EndUserText.label: 'Message'
@@ -86,7 +92,7 @@ annotate entity ZI_PRC_ProcessedObject with
   @UI.dataPoint: { qualifier: 'StepCounter',
                    visualization: #PROGRESS,
                    targetValueElement: 'StepTotal' }
-  @UI.lineItem: [ { position: 15, type: #AS_DATAPOINT, importance: #HIGH } ]
+  @UI.lineItem: [ { position: 15, type: #AS_DATAPOINT, importance: #HIGH, cssDefault.width: '9rem' } ]
   StepCounter;
 
   @Consumption.valueHelpDefinition: [ { entity: { name: 'ZI_PRC_MessageSeverityVH', element: 'Value' } } ]
@@ -162,6 +168,7 @@ annotate entity ZI_PRC_ProcessedObject with
   LocalLastChangedAt;
 
   @EndUserText.label: 'Factory Class Name'
+  @UI.hidden: true
   FactoryClassName;
 
   // Interval filter by Adapt Filters: creation of the object
@@ -175,9 +182,18 @@ annotate entity ZI_PRC_ProcessedObject with
   @UI.fieldGroup: [ { position: 7, qualifier: 'qExecInfos' } ]
   CreatedBy;
 
+  // Color of message and row
   @EndUserText.label: 'Message Severity Code'
+  @UI.hidden: true
   MessageSeverityCode;
 
+  // Target of the progress in StepCounter
   @EndUserText.label: 'Step Total'
+  @UI.hidden: true
   StepTotal;
+
+  // Shown in the section Payload of the app. A filter for an exact value would dump:
+  // ABAP SQL does not compare long strings
+  @UI.hidden: true
+  PayloadJson;
 }

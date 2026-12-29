@@ -60,7 +60,7 @@ annotate entity ZI_PRC_Run with
                    targetValueElement: 'TotalNumber',
                    visualization: #PROGRESS,
                    title: 'Progress' }
-  @UI.lineItem: [ { position: 17, type: #AS_DATAPOINT, importance: #HIGH } ]
+  @UI.lineItem: [ { position: 17, type: #AS_DATAPOINT, importance: #HIGH, cssDefault.width: '9rem' } ]
   CurrentlyProcessedNumber;
 
   @EndUserText.label: 'Number of Errors'
@@ -107,8 +107,16 @@ annotate entity ZI_PRC_Run with
   @UI.selectionField: [ { position: 25 } ]
   JobEnd;
 
+  // Target of the progress in CurrentlyProcessedNumber
   @EndUserText.label: 'Total Number'
+  @UI.hidden: true
   TotalNumber;
+
+  @UI.hidden: true
+  SeverityCodeError;
+
+  @UI.hidden: true
+  SeverityCodeSuccess;
 
   @UI.hidden: true
   MessageSeverity;

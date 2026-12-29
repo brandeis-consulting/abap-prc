@@ -27,11 +27,11 @@ define root view entity ZC_PRC_Message
   key MessageVariable2,
   key MessageVariable3,
   key MessageVariable4,
-      // Persisted text (language of the processing user): search only;
+      // Persisted text (language of the processing user): search and filter only;
       // the facets stay on this element
       @Search.defaultSearchElement: true
       @Search.fuzzinessThreshold: 0.9
-      @UI.lineItem: null
+      @UI.lineItem: [ { position: 900, hidden: true } ]
       @UI.identification: null
   key MessageText,
       @ObjectModel.text.element: [ 'ProcessNameText' ]
