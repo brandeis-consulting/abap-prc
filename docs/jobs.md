@@ -1,91 +1,83 @@
 # Jobs
 
+What each job does and its parameters, for administrators and for developers who build a run job. To schedule the jobs,
+with intervals, parameters and authorizations: [Set up the jobs](authorizations.md#5-set-up-the-jobs).
+
 ABAP-PRC delivers three application jobs. A fourth kind of job – the run job – belongs to your application.
 
-| Job | Job catalog entry | Job template | Class | Purpose |
-| --- | --- | --- | --- | --- |
-| Retry Job | `ZAJC_PRC_RETRY_JOB` | `ZAJT_PRC_RETRY_JOB` | `ZCL_PRC_RETRY_JOB` | process due and failed objects again |
-| Error Notification (via Mail) | `ZAJC_PRC_ERROR_NOTIFICATION` | `ZAJT_PRC_ERROR_NOTIFICATION` | `ZCL_PRC_ERROR_MAIL_JOB` | mail about objects whose last step failed |
-| Clean-up Job | `ZAJC_PRC_CLEANUP_JOB` | `ZAJT_PRC_CLEANUP_JOB` | `ZCL_PRC_CLEANUP_JOB` | delete old finished objects and runs |
-| Your run job | yours | yours | inherits from `ZCL_PRC_RUN_JOB` | create the objects of a run and process them |
+| Job | Application job template | Purpose |
+| --- | --- | --- |
+| Retry job | `ZAJT_PRC_RETRY_JOB` | process new and failed objects that are due |
+| Error notification job | `ZAJT_PRC_ERROR_NOTIFICATION` | send mails about objects whose last step failed |
+| Clean-up job | `ZAJT_PRC_CLEANUP_JOB` | delete old finished objects and runs |
+| Your run job | yours | create the objects of a run and process them |
 
-The **run notification** needs no job: the run job sends it at the end of each run (process `PRC_RUN_COMPLETED`).
+In the app *Application Jobs*, the texts of the three templates start with *ABAP Processing Center:*. The application
+job catalog entries have the same names with `ZAJC_` instead of `ZAJT_`.
 
-## How to schedule
-
-1. Open the app **Application Jobs**.
-2. Create a job from the template (table above), preferably under a **technical job user**.
-3. Set the recurrence and the parameters as described below.
-4. Give the job user the authorizations of the job (see [Authorizations](authorizations.md#who-needs-what)).
-
-Application jobs start in the cycle of the job scheduler (profile parameter `rdisp/btctime`), not immediately.
-Mails need SMTP (SCOT).
-
-## Recommended schedule
-
-Intervals are suggestions. In **development systems** schedule the retry job only to test retries (restricted to
-your processes), the notification jobs usually not, the clean-up job optionally; in test and production all of them.
-
-| Job (template) | Interval | Parameters | What happens |
-| --- | --- | --- | --- |
-| **Retry Job** for your business processes (`ZAJT_PRC_RETRY_JOB`) | every 5 minutes | `S_PROC`: your business processes; empty = all processes for which the job user has `ZPRC_PROC` 16. **Restrict it in development systems**, otherwise test and demo objects are processed as well. Do not set `P_IGNR` and `S_UUID` (one-off runs or internal use). | processes due objects; [retry intervals](error-handling.md#retry), [queue rule](transactional-model.md#due-objects-and-queues) |
-| **Retry Job** for the notifications (`ZAJT_PRC_RETRY_JOB`, scheduled separately) | hourly | `S_PROC`: `PRC_ERROR_NOTIFY`, `PRC_RUN_COMPLETED` | repeats failed mails (e.g. SMTP down, run creator without mail address – after the address has been maintained) |
-| **Error Notification (via Mail)** (`ZAJT_PRC_ERROR_NOTIFICATION`) | daily | `S_PROC` (mandatory): your business processes | one mail per process and mail address with all objects whose last step is an error (max. 50 rows + link); repeated daily as long as the error exists; objects created today are included; objects without mail address and objects of a simulation run are not reported (the run mail covers simulations) |
-| **Clean-up Job** (`ZAJT_PRC_CLEANUP_JOB`) | daily at night | leave `P_DAYS` empty: default **28 days** since the last change; the first time with `P_TEST` (only counts); `S_PROC` optional | see [Clean-up job](#clean-up-job) |
-| **Your run job** (template of your application) | as the business requires | selection of your application | see [Run jobs](#run-jobs) |
+The mail at the end of a run needs no job of its own: the run job sends it.
 
 ## Retry Job
 
-- Processes due and failed objects of the selected processes.
-- Parameter `P_IGNR` ("Overrule Resume Scheduling", checkbox) ignores the retry schedule – for one-off runs, not for
-  the periodic job.
-- When an object is due again after a failure: [Error handling – Retry](error-handling.md#retry).
-- Checks `ZPRC_PROC` 16 per process, like resume in the apps.
+Processes the objects that are due: new ones, and failed ones whose [retry time](error-handling.md#retry) has come.
+Objects in a queue wait for their predecessors ([queue rule](transactional-model.md#due-objects-and-queues)).
+
+- ***Process Name*** (`S_PROC`): empty means all processes for which the user has `ZPRC_PROC` 16, including the
+  notifications, tests and demos.
+- ***Overrule Resume Scheduling*** (`P_IGNR`): also processes failed objects whose retry time has not come yet. Only for
+  one-off runs, not for the periodic job.
+- `S_UUID` is for internal use: leave it empty.
+- Without `ZPRC_PROC` 16 for a process, **the job ends without an error and does not process its objects**. Check after
+  the first run: a due failed object has a new step.
 
 ## Error Notification (via Mail)
 
-- The error mail is a process of its own (`PRC_ERROR_NOTIFY`); failed mails are repeated by the retry job for the
-  notifications – see [Error handling – Notifications](error-handling.md#notifications).
-- Recipient and mail setup: [Operations – Mails](operations.md#mails). Simulation objects are never reported.
-- The job sees only processes its user may display (`ZPRC_PROC` 03).
-- On S/4HANA 2023, `S_PROC` is not marked as mandatory in the template – always enter the processes.
-- Channels can be extended via BAdI `ZPRC_NOTIFICATION_CHANNEL`; the default channel is mail.
+Sends one mail per process and mail address. It lists the objects whose last step is an error, at most 50, with links to
+the apps. An object is reported in every run of the job until the error is solved.
+
+- ***Process Name*** (`S_PROC`): always enter your processes. On SAP S/4HANA 2023 the template does not mark the field
+  as mandatory.
+- **Not reported:** objects without a mail address, among them all objects that a run job creates, and
+  objects that [ended with an error](error-handling.md#end-with-an-error).
+- Without `ZPRC_PROC` 03 for a process, the job does not see its objects and sends no mail about them.
+- The retry job for the notifications repeats failed mails. Recipient and mail setup:
+  [Operations – Mails](operations.md#mails).
 
 ## Clean-up job
 
-- Deletes only FINISHED objects; failed and open objects stay.
-- Objects of a run are deleted only with the run (run finished or aborted, all objects FINISHED). Runs that never
-  started stay.
-- Deleting runs needs `ZPRC_RUN` 06 for the application – without it, the runs of the application and their objects
-  stay.
-- Application logs expire after 28 days **independently** of `P_DAYS`.
+Deletes FINISHED objects, also those that [ended with an error](error-handling.md#end-with-an-error), and old runs.
+Failed and open objects stay.
+
+- ***Retention period (days)*** (`P_DAYS`): days since the last change, proposed 28. Below 1 day the job ends with an
+  error (`ZPRC_RUN/020`) and deletes nothing.
+- ***Simulate (count only)*** (`P_TEST`): deletes nothing and only counts.
+- ***Process Name*** (`S_PROC`): optional. If filled, only runs whose objects all belong to these processes are deleted;
+  runs without objects stay.
+- **Runs:** a run is deleted together with its objects when it is finished or aborted, all its objects are FINISHED, and
+  its end and the last change of its objects are older than the retention period. A run in status *Planned* or *Started*
+  stays, e.g. if its job was cancelled: delete it in the app *Run*.
+- **Missing authorization:** the data stays, and the job reports no error. A run is deleted only if the user may delete it
+  and the objects of all its processes.
+- **Result:** the log of the job in *Application Jobs* shows the number of deleted objects and runs (`ZPRC_RUN/018`), or
+  in a simulation the number that would be deleted (`ZPRC_RUN/019`).
 
 ## Run jobs
 
-A run processes many objects of one application as a whole: one run, one log, one mail at the end. You build the run
-job; ABAP-PRC provides the base class.
+A run processes many objects of one process as a whole: one run, one log, one mail at the end. You build the run job;
+ABAP-PRC provides the base class `ZCL_PRC_RUN_JOB`.
 
-- **Job class:** inherits from `ZCL_PRC_RUN_JOB` and implements `select` (which objects), `get_process` (which
-  process), `get_application_name` (the application of the run, checked in `ZPRC_RUN`) and `get_parameters` (the
-  job parameters). Optional: `notify_on_completion` (run mail on or off) and `is_simulation` (default no – e.g. from
-  a parameter of your own). The class may be ABAP Cloud or Standard ABAP. Details:
-  [API reference – ZCL_PRC_RUN_JOB](api-reference.md#zcl_prc_run_job).
-- **Parameter `P_UUID`:** declare it in `get_parameters` and the template and leave it empty. `initiateRun` fills it
-  with the run it created; scheduled directly, the job creates its own run.
-- **Job catalog entry and template:** create them in ADT for your class – ABAP Cloud or Standard ABAP.
-- **Start:** schedule the template directly in *Application Jobs*, or start it from your own app via the action
-  `initiateRun` (or `ZCL_PRC_RUN_INITIATOR`). A Standard ABAP template can be started from an app where
-  `ZCL_PRC_JOB_SCHEDULER_NAC` is installed (on premise).
-- **Authorization:** the job user needs `ZPRC_RUN` 01 for the application – also when the template is scheduled
-  directly. Without it the job is aborted with `ZPRC_RUN/014`: scheduled directly, no run and no objects are created;
-  started from an app via `initiateRun`, the run exists already and shows "Aborted" with this reason.
-- **What happens:** the run job creates the run and its objects and processes them directly. The log of the
-  application job contains the start with the number of objects, all messages of the objects and the end or the
-  reason of an abort (`ZPRC_RUN/012`, `/013`). At the end, the creator gets a mail (`PRC_RUN_COMPLETED`), also when
-  the run was aborted; a simulation is marked `[SIMULATION]`.
-- If the job of a new run cannot be scheduled when `initiateRun` is saved, the run is not created and the calling app
-  shows the reason (`ZPRC_RUN/009`).
-- Monitor runs in the app *Processing Center – Run*.
+- **Build it:** [Building an application](building-an-application.md#6-build-a-run-job-for-mass-processing) shows the
+  class, the job catalog entry and the template. All methods: [API reference](api-reference.md#zcl_prc_run_job).
+- **Start it:** schedule the template in *Application Jobs*, or start it from your own app with the action `initiateRun`
+  or with `ZCL_PRC_RUN_INITIATOR`. If the run job is written in Standard ABAP, starting it from an app needs
+  `ZCL_PRC_JOB_SCHEDULER_NAC` (Standard ABAP part of ABAP-PRC).
+- **Leave the parameter `P_UUID` empty** when you schedule the template. It is only filled when an app starts the run.
+- **What happens:** the run job creates the run and its objects and processes them directly. Follow it in the app
+  [*Run*](apps.md#processing-center--run).
+- **Log:** the log of the job in *Application Jobs* contains the start with the number of objects (`ZPRC_RUN/012`), all
+  messages of the objects, and the end (`ZPRC_RUN/013`) or the reason of an abort.
+- **Mail:** at the end the user who started the run gets a mail, also when the run was aborted. There is no mail if the
+  job is aborted before its run exists. The mail about a simulation is marked `[SIMULATION]`.
 
-Example: the rate adjustment run of the demo *Service Contracts* (application `DEMO_RATE_ADJUSTMENT`, run job
+Example: the rate adjustment run of the demo *Service Contracts* (run name `DEMO_RATE_ADJUSTMENT`, run job
 `ZCL_PRC_DEMO_ADJUST_RUN_JOB`, template `ZAJT_PRC_DEMO_ADJUST_RUN`), also as a simulation.

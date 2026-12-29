@@ -1,10 +1,10 @@
 # Golden rules for process developers
 
-These rules apply to the code of a transition (`perform_transition`). PRC owns the transaction of every step;
+These rules apply to the code of a transition (`perform_transition`). ABAP-PRC owns the transaction of every step;
 the rules keep your code inside that transaction.
 
 ## Reading data
-- *Do:* Read the data you change in the step that changes it.
+- *Do:* Read the data you change in the step that changes it, after locking it: steps run in parallel.
 - *Do:* Pass only keys from one step to the next via the payload, e.g. the number of a document created by the
   previous step.
 - *Don't:* Read data in one step and use it in the next. If the next step fails and runs again much later, the data
@@ -19,14 +19,13 @@ the rules keep your code inside that transaction.
   steps in a row. Only you as the developer know whether a BAPI needs a commit or relies on read caches.
 
 ## COMMIT WORK / COMMIT ENTITIES
-- *Do:* Leave the commit to PRC. It simulates the save, writes your changes together with the step result in one
-  LUW and commits once; on failure it rolls everything back.
+- *Do:* Leave the commit to ABAP-PRC. It saves your changes together with the step result, or rolls everything back.
 - *Don't:* Never use `COMMIT WORK`, `COMMIT ENTITIES`, `BAPI_TRANSACTION_COMMIT`, `ROLLBACK WORK` or
-  `ROLLBACK ENTITIES`. Your own commit saves half a step before it has been checked; the retry then repeats work
-  that is already saved, and you get duplicates. Your own rollback silently discards your changes while the step is
-  still recorded as successful.
-- Note: a BAPI that commits itself is not detected in the step today – the step ends successfully, but it is no
-  longer atomic.
+  `ROLLBACK ENTITIES`. A commit of your own saves half a step, and the retry creates duplicates; a rollback of your own
+  loses your changes although the step is successful.
+- *Do:* Give a BAPI that commits itself a step of its own.
+
+Details: [Error handling – A commit in the transition](error-handling.md#a-commit-in-the-transition).
 
 ## Error handling
 - *Do:* Report every result to the message handler you are given: `add_bapi_result`, `add_eml_modify_result`,
@@ -34,19 +33,18 @@ the rules keep your code inside that transaction.
   error. Every E, A or X fails the step – also an E in REPORTED of EML without FAILED. Merge several BAPI results
   before you pass them.
 - *Do:* Report expected errors – e.g. of a consistency check – as findings (`i_fail_step = abap_false`) and return
-  the start state. How findings work: [Error handling – Findings](error-handling.md#findings).
-- *Do:* Return a success message of type S, I or W. Type E, A or X is a program error: the step fails
-  (`ZPRC_PROCESS_MESSAGE/023` "Program error: success message … has type …").
-- *Don't:* Swallow errors. (Creating your own message handler or raising `ZCX_PRC_UNIT_OF_WORK_FAILED` yourself is not
-  possible – only the engine creates the handler, only the handler fails the step.)
+  the start state. How findings work: [Error handling – Findings](error-handling.md#findings). For an error that no
+  retry can solve: [End with an error](error-handling.md#end-with-an-error).
+- *Do:* Return a success message of type S, I or W. Type E, A or X fails the step.
+- *Don't:* Swallow errors.
 
 ## New sessions and background processing
-- *Do:* Leave decoupling and parallel processing to PRC: every step runs in its own session, work packages run in
+- *Do:* Leave decoupling and parallel processing to ABAP-PRC: every step runs in its own session, work packages run in
   parallel. For asynchronous follow-up work, create a processed object via the Processing API (see below).
 - *Don't:* Open a new session or LUW in a step: `DESTINATION 'NONE'`, `STARTING NEW TASK`, `IN BACKGROUND TASK`,
-  `CL_ABAP_PARALLEL`, bgPF, `SUBMIT`, scheduling jobs. Work there runs in its own LUW outside PRC's commit and
-  rollback – it survives a failed step or fails without the step noticing; its dumps are not found and its locks
-  collide with those of the step session.
+  `CL_ABAP_PARALLEL`, bgPF, `SUBMIT`, scheduling jobs. Work in another session survives a failed step; its dumps are not
+  found and its locks collide with those of the step session. bgPF and `IN BACKGROUND TASK` start only with the commit,
+  but the step does not notice if they fail.
 
 ## Follow-up work via the Processing API
 - *Do:* In a transition use `create`, `create_and_schedule_bgpf` or `create_and_schedule_job` of
@@ -60,8 +58,7 @@ Methods and exceptions: [API reference – ZCL_PRC_PROCESSING_API](api-reference
 - *Do:* Test a transition with the test base `ZCL_PRC_TRANSITION_HANDLR_TEST`: it runs one step like the engine
   (core and save simulation), without persistence. Check the header with `header` / `assert_header`. How to set up
   the test class: [API reference](api-reference.md#zcl_prc_transition_handlr_test).
-- *Do:* Hide randomness and waiting behind test seams.
 
-## Not covered yet
-
-Rules for remote calls (RFC, HTTP, events into other systems) are not part of these rules yet.
+## Remote calls
+- *Do:* Give a synchronous remote call (RFC, HTTP) a step of its own, without other changes. It is not rolled back, and a
+  retry repeats it: the receiver must tolerate the repetition.

@@ -3,15 +3,8 @@
 The roadmap reflects current plans and may change at any time – no guarantee of features, scope or dates. Detailed
 items and bugs live in [GitHub Issues](https://github.com/brandeis-consulting/abap-prc/issues).
 
-Supported: SAP S/4HANA 2023 and 2025, on premise and private cloud. **SAP S/4HANA Cloud, Public Edition and SAP BTP,
-ABAP Environment are not planned for now.**
-
-## 1.0 – planned for 2026-12-31
-
-1.0 contains everything in [What it does](README.md#what-it-does): build, execute, monitor, retry, operations and
-quality. With 1.0 the public API is frozen: breaking changes after it come only with a new major
-version. 1.0 changes as little as possible compared with 0.2.0 – bug fixes, a last review of the public API and its
-complete documentation.
+Supported: SAP S/4HANA 2023 and 2025, on premise or as SAP S/4HANA Cloud Private Edition. **SAP S/4HANA Cloud Public
+Edition and SAP BTP, ABAP Environment are not planned for now.**
 
 ## 2027
 

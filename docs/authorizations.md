@@ -1,148 +1,190 @@
-# Authorizations
+# Authorizations and job setup
 
-## Principles
+For **developers** who build a process, a run or a host app with ABAP-PRC. You maintain a few SU24 values yourself and
+order roles and jobs from your basis admin. The two examples show exactly what to order; replace the demo names with
+yours.
 
-- **Two authorization objects**, both with `ACTVT`:
+1. [The two authorization objects](#1-the-two-authorization-objects)
+2. [Example 1: a new process](#2-example-1-a-new-process)
+3. [Example 2: a new run with a Fiori app](#3-example-2-a-new-run-with-a-fiori-app)
+4. [SU24 values](#4-su24-values)
+5. [Set up the jobs](#5-set-up-the-jobs)
+6. [Check that it works](#6-check-that-it-works)
 
-  | Object | Field | Value |
-  | --- | --- | --- |
-  | `ZPRC_PROC` | `ZPRCNAME` | process name (`co_process_name` of the process class) |
-  | `ZPRC_RUN` | `ZPRCRUNAPP` | application name of a run |
+*Documented to the best of our knowledge, without warranty or liability as set out in the [MIT License](../LICENSE).
+Your own authorization concept takes precedence; check the roles in your system.*
 
-- **Always grant concrete process and application names, never `*`.** Maintain them in PFCG, in the role of the
-  respective user group. The apps come with a business catalog – see [Role maintenance](#role-maintenance).
-- **The engine checks nothing; apps and jobs check.** A job checks like the app that does the same: the run job like
-  `initiateRun` (`ZPRC_RUN` 01), the retry job like resume (`ZPRC_PROC` 16), the clean-up job like deleting (06), the
-  error mail job via the access control of the views (03).
-- **Whoever creates, processes – except in a job.** Creating an object (01) includes its first processing directly
-  or via bgPF. Objects processed by a job – created with `create` or `create_and_schedule_job` – are processed by the
-  retry job, which checks `ZPRC_PROC` 16 of its user, also for the first processing. Triggering an object again
-  (resume, retry job) is a separate task – typically for support – and needs 16.
-- Scheduling job templates is additionally checked by the application job framework (`S_APJ_*`, per catalog and
-  template).
+## 1 The two authorization objects
 
-## Activities
+- **`ZPRC_PROC`**, field `ZPRCNAME` = process name, which `get_process_name` of your process class returns.
+- **`ZPRC_RUN`**, field `ZPRCRUNAPP` = run name, which `get_application_name` of your run job returns.
 
-| Activity | `ZPRC_PROC` (per process) | `ZPRC_RUN` (per application) |
+| `ACTVT` | `ZPRC_PROC` allows | `ZPRC_RUN` allows |
 | --- | --- | --- |
-| 01 Create | create processed objects via the RAP action `createProcessedObject` (precheck) | start a run: `create`, `initiateRun` (host apps, API) and every run job |
-| 02 Change | technical (update, `triggerChangedEvent`), not needed for users | technical |
-| 03 Display | apps; selection of the error mail job (access control of the views) | Run app |
-| 06 Delete | delete in the apps, clean-up job | delete runs in the Run app, clean-up job |
-| 16 Execute | resume (Processed Object app, Processed Message app), retry job | – |
+| 01 | – | start a run |
+| 03 | see the objects of the process with messages, input data and mail address | see the runs with creator and selection values |
+| 16 | resume failed objects; the retry job: process objects | – |
+| 06 | delete objects | delete runs, together with `ZPRC_PROC` 06 for their objects |
 
-`ZCL_PRC_PROCESSING_API` does not check authorizations. The RAP action `createProcessedObject` without
-`PRIVILEGED` checks `ZPRC_PROC` 01.
+In the apps, 16 and 06 work only together with 03 of the same authorization object. Activities 01 and 02 of `ZPRC_PROC` and 02 of `ZPRC_RUN` are only for
+code that calls the business objects of ABAP-PRC by EML: [What your own code
+needs](building-an-application.md#what-your-own-code-needs).
 
-## Who needs what
+- **The API does not check.** `ZCL_PRC_PROCESSING_API` creates and processes objects for every caller: check your
+  business authorization before you call it. The apps and the jobs do check, each the user it runs under, also the retry
+  job that the API method `create_and_schedule_job` starts.
+- **Steps run under the user who triggers them:** whoever saves the business object, resumes it or starts the run, or
+  the user a job runs under. Each of them needs the business authorizations your steps check.
+- **Concrete names, never `*` in production.** `*` is acceptable only in a development or trial system. A prefix such as
+  `ZSD_*` works if your names follow a convention.
+- **A missing or empty name causes no error in lists and jobs:** the lists of the apps are empty, and the three jobs of
+  ABAP-PRC skip the objects. A resume without authorization is refused, a run without authorization aborted or refused.
+- **03 can show [personal data](operations.md#personal-data). 06 deletes:** give it only to the few who may delete.
 
-The technical names of the apps (app ID, BSP, intent, service) are in [Fiori apps](apps.md#overview), those of the
-jobs (catalog entry, template) in [Jobs](jobs.md).
+## 2 Example 1: a new process
 
-### Processing Center without runs
+Assume `DEMO_EQUI_ASSIGN_CONTRACT` is your new process: it assigns a new equipment to a service contract. Your app, here
+*Demo: Equipment*, creates the processed object when the user saves, and ABAP-PRC processes it in the background (bgPF).
 
-| App / job | Standard | Expert (additionally) |
+**In SU24** you maintain nothing: the app only creates objects.
+
+**Order three roles from your basis admin:**
+
+| Role for | Role menu | `ZPRC_PROC` for `DEMO_EQUI_ASSIGN_CONTRACT` |
 | --- | --- | --- |
-| **App Processing Center – Processed Object**: monitor objects, resume | `ZPRC_PROC` 03, 16 | `ZPRC_PROC` 06 |
-| **App Processing Center – Processed Message**: errors grouped, resume per group | `ZPRC_PROC` 03, 16 | – |
-| **Retry Job**: process due and failed objects | `ZPRC_PROC` 16 | – |
-| **Error Notification (via Mail)** | `ZPRC_PROC` 03 | – |
-| **Clean-up Job**: delete old objects | `ZPRC_PROC` 06 | – |
-| **Your own host app** (not part of ABAP-PRC): resume from your app via the non-transactional projection `ZC_PRC_ProcessedObject` | `ZPRC_PROC` 16 | – |
-| **Your own code** (not part of ABAP-PRC): create objects via the RAP action `createProcessedObject` or `ZCL_PRC_PROCESSING_API` | – (the API does not check; the action without `PRIVILEGED`: `ZPRC_PROC` 01) | – |
+| Business users | apps *Demo: Equipment*, *Processed Object*, *Processed Message* | `ACTVT` 03, 16 |
+| The user the jobs run under | jobs `ZAJC_PRC_RETRY_JOB`, `ZAJC_PRC_CLEANUP_JOB` | `ACTVT` 16, 06 |
+| You, in the development system | all of these, and the SAP app *Application Jobs* | `ACTVT` 03, 16, 06 |
 
-### Additionally with runs
+All three also need the business authorizations your steps check, e.g. to change a contract. The demo checks nothing.
+Also name the technical catalog that contains your app.
 
-| App / job | Standard | Expert (additionally) |
-| --- | --- | --- |
-| **App Processing Center – Run**: monitor runs (runs are started by host apps and jobs, not by this app) | `ZPRC_RUN` 03 | `ZPRC_RUN` 06 |
-| **Your own app that starts a run** (not part of ABAP-PRC, e.g. demo Service Contracts) via the action `initiateRun` or `ZCL_PRC_RUN_INITIATOR` | `ZPRC_RUN` 01 | – |
-| **Your own run job** (not part of ABAP-PRC; ABAP Cloud or Standard ABAP) | `ZPRC_RUN` 01 for the application – also when scheduled directly (creating and processing are privileged after that check) | – |
-| **Clean-up Job**: delete runs | additionally `ZPRC_RUN` 06 – without it, the runs of the application and their objects stay | – |
+- **In PFCG** the menu entries propose `ZPRC_PROC` with an empty name: the admin enters the process name. The clean-up
+  job also proposes `ZPRC_RUN`: the admin deactivates it, there is no run.
+- **Users who only save** an equipment need the app and the business authorizations, but no `ZPRC_PROC`. Users who only
+  display get 03 without 16 and need no business authorizations.
+- **Order two jobs** for the user the jobs run under: the retry job with *Process Name* = `DEMO_EQUI_ASSIGN_CONTRACT`,
+  and the clean-up job. Templates and intervals: [Set up the jobs](#5-set-up-the-jobs).
+- **Your process sends error mails**, because your code passes `mailAddress` when it creates the object? Then the user
+  the jobs run under also needs the job `ZAJC_PRC_ERROR_NOTIFICATION` in the role menu, `ZPRC_PROC` 03 for
+  `DEMO_EQUI_ASSIGN_CONTRACT`, and `ZPRC_PROC` 16 and 06 for `PRC_ERROR_NOTIFY`, the process that sends the mail. Order
+  the error notification job with *Process Name* = `DEMO_EQUI_ASSIGN_CONTRACT`, too, and the retry job a second time with
+  *Process Name* = `PRC_ERROR_NOTIFY`, which repeats failed mails.
 
-### Notifications
+## 3 Example 2: a new run with a Fiori app
 
-The error mail (`PRC_ERROR_NOTIFY`) and the run mail (`PRC_RUN_COMPLETED`) are processes of their own:
+Assume `DEMO_RATE_ADJUSTMENT` is your new run: it adjusts the rates of many service contracts, each as one object of the
+process `DEMO_SRV_CTR_ADJ_RUN`. Users start it in your app, here *Demo: Service Contracts*. Your run job has the job
+catalog entry `ZAJC_PRC_DEMO_ADJUST_RUN`.
 
-- The error mail job checks nothing itself; through the access control it only sees processes its user may display
-  (`ZPRC_PROC` 03). The mail process then reads privileged; the recipient is the mail address of the object.
-- The run mail is a technical part of the run (privileged); the recipient is the user the run job runs under – whoever started the run from an app, or the job user of a scheduled job.
-- To display them you need `ZPRC_PROC` 03, to process them again (resume or retry job) `ZPRC_PROC` 16 on
-  `PRC_ERROR_NOTIFY` and `PRC_RUN_COMPLETED`. **Give the retry job user 16 on both**, otherwise failed mails are not
-  repeated.
+**In SU24** you maintain `ZPRC_RUN` with `ACTVT` 01 and `ZPRCRUNAPP` = `DEMO_RATE_ADJUSTMENT` twice: for the service
+group of the app (`R3TR` `G4BA` `ZUI_PRC_DEMO_SRVCTR_O4`) and for the job catalog entry of the run job (`R3TR` `SAJC`
+`ZAJC_PRC_DEMO_ADJUST_RUN`). For the demo, the kit has done this.
 
-## Template roles
+**Order three roles from your basis admin:**
 
-ABAP-PRC delivers no roles for your users.
-
-**Developer role (quick start).** The installation kit can create the role `ZABAP_PROCESSING_CENTER`
-([how](https://github.com/brandeis-consulting/abapgit-installation-kit/blob/main/docs/install-a-project.md)). It
-takes the SU24 values of the apps in the catalog, with `*` for the names:
-
-| Object | `ACTVT` | Name field |
-| --- | --- | --- |
-| `ZPRC_PROC` | 03, 06, 16 | `ZPRCNAME` = `*` |
-| `ZPRC_RUN` | 03, 06 | `ZPRCRUNAPP` = `*` |
-| `ZPRC_RUN` (with the demo) | 01 | `ZPRCRUNAPP` = `DEMO_RATE_ADJUSTMENT`, `DEMO_CONS_CHECK` (the runs the app *Demo: Service Contracts* starts) |
-
-**User roles.** Suggested roles – never `*`: every role names its processes and applications and the activities
-explicitly:
-
-| Role | Apps | `ZPRC_PROC` `ACTVT` | `ZPRC_RUN` `ACTVT` |
+| Role for | Role menu | `ZPRC_RUN` for `DEMO_RATE_ADJUSTMENT` | `ZPRC_PROC` for `DEMO_SRV_CTR_ADJ_RUN` |
 | --- | --- | --- | --- |
-| Display | Processed Object, Processed Message, Run | 03 | 03 |
-| Business user per process | as above, plus resume | 03, 16 | 03 |
-| Support / IT | as above, plus delete | 03, 06, 16 | 03, 06 |
-| Technical job user | – | 16 (retry), 03 (error mail), 06 (clean-up) – incl. `PRC_ERROR_NOTIFY`, `PRC_RUN_COMPLETED` for retry | 01 (own run jobs), 06 (clean-up) |
+| Business users | apps *Demo: Service Contracts*, *Run*, *Processed Object*, *Processed Message*; job `ZAJC_PRC_DEMO_ADJUST_RUN` | `ACTVT` 01, 03 | `ACTVT` 03, 16 |
+| The user the jobs run under | jobs `ZAJC_PRC_RETRY_JOB`, `ZAJC_PRC_CLEANUP_JOB` | `ACTVT` 06 | `ACTVT` 16, 06 |
+| You, in the development system | all of these, and the SAP app *Application Jobs* | `ACTVT` 01, 03, 06 | `ACTVT` 03, 16, 06 |
 
-Users who start runs from your own app additionally need `ZPRC_RUN` 01 for that application.
+All three also need the business authorizations your steps check. The demo checks nothing. Also name the technical catalog
+that contains your app.
 
-Example with the two standard demos – rate adjustment run and equipment assignment –, business user:
+- **The run job runs under the user who starts the run.** So the business users have the run job in the role menu. They
+  get the mail at the end of the run and need a mail address in their user.
+- **The mail at the end of the run** is a process of its own, `PRC_RUN_COMPLETED`: the user the jobs run under also
+  needs `ZPRC_PROC` 16 and 06 for it. Order the retry job a second time with *Process Name* = `PRC_RUN_COMPLETED`, which
+  repeats failed mails. Leave both out if your run job returns `abap_false` in `notify_on_completion`.
+- **In PFCG** `ZPRC_RUN` 01 is proposed with the run name from SU24, everything else with an empty name: the admin
+  enters the names. The demo app starts a second run, so `DEMO_CONS_CHECK` is proposed as well.
+- **Order two jobs** for the user the jobs run under: the retry job with *Process Name* = `DEMO_SRV_CTR_ADJ_RUN`, and
+  the clean-up job: [Set up the jobs](#5-set-up-the-jobs). Objects of a run get no error mail, so the error notification
+  job is not needed.
 
-| Object | `ACTVT` | Name field |
+## 4 SU24 values
+
+### Delivered with ABAP-PRC
+
+The [ABAP Installation Kit](https://github.com/brandeis-consulting/abapgit-installation-kit) creates these default
+values from the [installation descriptor](../installer/installation-descriptor.json). With abapGit alone they are
+missing, as is the launchpad content. The names are proposed empty.
+
+| App or job | Menu entry in PFCG | `ZPRC_PROC` | `ZPRC_RUN` |
+| --- | --- | --- | --- |
+| *Processed Object* | `G4BA` `ZUI_PRC_PROCESSED_OBJECT_O4` | 03, 16 | – |
+| *Processed Message* | `G4BA` `ZUI_PRC_PROCESSED_MESSAGES_O4` | 03, 16 | – |
+| *Run* | `G4BA` `ZUI_PRC_RUN_O4` | 03, 16 | 03 |
+| Retry job | `SAJC` `ZAJC_PRC_RETRY_JOB` | 16 | – |
+| Error notification job | `SAJC` `ZAJC_PRC_ERROR_NOTIFICATION` | 03 | – |
+| Clean-up job | `SAJC` `ZAJC_PRC_CLEANUP_JOB` | 06 | 06 |
+
+- **A job comes into a role by its job catalog entry** (`SAJC`), not by its job template. The entry brings `S_START`.
+- **The three apps** are in the technical catalog `ZABAP_PROCESSING_CENTER`. For your users, reference them and your own
+  app in a business catalog of your own ([Fiori apps](apps.md#overview)).
+- **Update from 0.2.0:** [clean up SU24](installation.md#4-update) before you run the kit. Otherwise its old values, `*`
+  and 06, come back into your roles.
+- **After every update of ABAP-PRC,** have your roles merged again: the default values can have changed.
+- **The role `ZABAP_PROCESSING_CENTER`** of the kit is a quick start for a development or trial system, not a role for
+  your users: [Installation – Role](installation.md#role).
+
+### Your host app
+
+A [host app](apps.md#include-processed-objects-in-a-host-app) is the app of your business object; it can include the
+processed objects of ABAP-PRC. Maintain for its service group (`R3TR` `G4BA`), with your concrete names:
+
+| The host app | SU24 values | Demo app |
 | --- | --- | --- |
-| `ZPRC_PROC` | 03, 16 | `ZPRCNAME` = `DEMO_SRV_CTR_ADJ_RUN`, `DEMO_EQUI_ASSIGN_CONTRACT` |
-| `ZPRC_RUN` | 01, 03 | `ZPRCRUNAPP` = `DEMO_RATE_ADJUSTMENT` |
+| only creates objects | none | *Demo: Equipment* |
+| shows processed objects | `ZPRC_PROC` 03 | – |
+| shows and resumes them | `ZPRC_PROC` 03, 16 | *Demo: Inbound Equipment* |
+| starts a run | `ZPRC_RUN` 01, also for the job catalog entry of the run job | *Demo: Service Contracts* |
 
-The retry job user of the same system: `ZPRC_PROC` 16 with `ZPRCNAME` = `DEMO_SRV_CTR_ADJ_RUN`, `DEMO_EQUI_ASSIGN_CONTRACT`, `PRC_ERROR_NOTIFY`,
-`PRC_RUN_COMPLETED`.
+If your code calls the business objects of ABAP-PRC by EML or schedules the retry job itself: [What your own code
+needs](building-an-application.md#what-your-own-code-needs).
 
-## SU24 default values
+## 5 Set up the jobs
 
-The installation kit maintains these values in your system
-([installation kit](https://github.com/brandeis-consulting/abapgit-installation-kit/blob/main/docs/install-a-project.md)).
-The proposals for the process and application names (`ZPRCNAME`, `ZPRCRUNAPP`) are `*`: replace them in every role
-with concrete names.
+The jobs are scheduled in each system, in the app *Application Jobs*. **A job processes only what the user it runs under
+is authorized for.** Give your basis admin the names of your processes and runs and this table; the intervals are
+suggestions. What each job does: [Jobs](jobs.md).
 
-| Application (type) | `S_START` | `ZPRC_PROC` (`ACTVT`) | `ZPRC_RUN` (`ACTVT`) |
+| Job template | Interval | Parameters | The user needs |
 | --- | --- | --- | --- |
-| `ZUI_PRC_RUN_O4` (OData V4) | yes | 03, 06, 16 | 03, 06 |
-| `ZUI_PRC_PROCESSED_OBJECT_O4` (OData V4) | yes | 03, 06, 16 | – |
-| `ZUI_PRC_PROCESSED_MESSAGES_O4` (OData V4) | yes | 03, 16 | – |
-| `ZAJC_PRC_RETRY_JOB` (job catalog) | yes | 16 | – |
-| `ZAJC_PRC_ERROR_NOTIFICATION` (job catalog) | yes | 03 | – |
-| `ZAJC_PRC_CLEANUP_JOB` (job catalog) | yes | 06 | 06 |
+| `ZAJT_PRC_RETRY_JOB` | every 5 minutes | *Process Name*: your processes | `ZPRC_PROC` 16 for them |
+| `ZAJT_PRC_RETRY_JOB` a second time, for failed mails | hourly | *Process Name*: `PRC_ERROR_NOTIFY`, `PRC_RUN_COMPLETED` | `ZPRC_PROC` 16 for these two |
+| `ZAJT_PRC_ERROR_NOTIFICATION`, only with error mails | daily | *Process Name*: your processes, never empty | `ZPRC_PROC` 03 for them |
+| `ZAJT_PRC_CLEANUP_JOB` | daily at night | *Retention period (days)*: 28 or your period | `ZPRC_PROC` 06 for your processes and the two of the mails, `ZPRC_RUN` 06 for your runs |
+| your run job, if it also runs on a schedule | as you decide | as you decide | `ZPRC_RUN` 01 for its run name |
 
-SU24 finds an OData V4 service only after its binding has been activated regularly. The Run app does not start runs
-(its projection offers only read and delete) – `ZPRC_RUN` 01 is needed by whoever starts a run via a host app, the
-API or a run job.
+- **Business authorizations:** the user the jobs run under needs those of your steps, because the retry job runs them.
+- **Mail address:** the user needs one. It is the sender of the mails these jobs send ([Operations –
+  Mails](operations.md#mails)).
+- **A new process or run:** its name goes into the role of this user and, where filled, into *Process Name*. Otherwise
+  the jobs skip it without a message. From then on the clean-up job that is already scheduled deletes its finished
+  objects, too, after the retention period of that job.
+- **Scheduling for another user:** whoever schedules a job needs `S_START` for its job catalog entry. If the job is to
+  run under another user, that user needs it, too, and whoever schedules also needs `S_APJ_NAM` with `ACTVT` 01,
+  `BTCUNAME` = the user the job runs under and `JCENAME` = the job catalog entry.
+- **The mails cannot be separated by process:** whoever has `ZPRC_PROC` for `PRC_ERROR_NOTIFY` or `PRC_RUN_COMPLETED`
+  has it for the mails of all processes and runs. Give 03, and 16 to resume, only to support users who may see all
+  mails: they contain mail addresses, object IDs and error messages.
+- **In a development system,** schedule the retry job only to test retries, and only for your own processes. The other
+  jobs are optional there.
 
-Demo and test repository (from the same descriptor, with concrete names):
+## 6 Check that it works
 
-| Application (type) | `S_START` | `ZPRC_PROC` (`ACTVT`, name) | `ZPRC_RUN` (`ACTVT`, name) |
-| --- | --- | --- | --- |
-| `ZUI_PRC_DEMO_BR_ACTION_O4`, `ZUI_PRC_DEMO_BR_PPPRC_O4` (OData V4) | yes | 03, `DEMO_BAPI_RAP` | – |
-| `ZUI_PRC_DEMO_SRVCTR_O4` (OData V4) | yes | – | 01, `DEMO_RATE_ADJUSTMENT`, `DEMO_CONS_CHECK` |
-| other demo services `ZUI_PRC_DEMO_*` (OData V4) | yes | – | – |
-| `ZAJC_PRC_DEMO_BJ_PRC_JOB` (job catalog) | yes | – | 01, `DEMO_BAPI_JOB` |
-| `ZAJC_PRC_DEMO_CONS_CHECK` (job catalog) | yes | – | 01, `DEMO_CONS_CHECK` |
-| `ZAJC_PRC_DEMO_ADJUST_RUN` (job catalog) | yes | – | 01, `DEMO_RATE_ADJUSTMENT` |
-| `ZAJC_PRC_DEMO_BJ_PLAIN_JOB` (job catalog) | yes | – | – |
-| `ZAJC_PRC_TEST_NAC_RUN_JOB` (job catalog, test) | yes | – | 01, `TEST_RUN` |
+Test with a user without `SAP_ALL`. For a failed object, use the demo process `DEMO_SRV_CTR_ADJ_RUN` ([Look at an
+error](getting-started.md#4-look-at-an-error)) and add its name to the test roles. For the error mail you need a failed
+object of your own process with a mail address.
 
-## Role maintenance
-
-In PFCG: add the business catalog `ZBC_ABAP_PROCESSING_CENTER` (created by the kit in the step *Basis*; use it or
-copy it) – or the apps of the technical catalog `ZABAP_PROCESSING_CENTER` in a business catalog of your own – and
-the service groups to the role menu, derive the
-authorizations from the SU24 values and maintain concrete process and application names.
+| As | Do this | If it does not work |
+| --- | --- | --- |
+| Business user | open *Processed Object*, for a run also *Run* | empty list, no message: 03 or the name is missing |
+| Business user | resume a failed object | not possible: `ZPRC_PROC` 16 is missing, or the object is finished, locked, or its *Process From* is in the future |
+| Business user | start the run in your app | `ZPRC_RUN/010`: the job template does not exist, or `S_START` for the run job is missing. Run aborted with `ZPRC_RUN/014`, or start rejected with `ZPRC_PROCESS_MESSAGE/003`: `ZPRC_RUN` 01 is missing |
+| User the jobs run under | run the retry job for a failed object whose next retry time has passed | no error, but the object has no new step: `ZPRC_PROC` 16 is missing, or the process is not in *Process Name* |
+| User the jobs run under | run the clean-up job with *Simulate (count only)* | the log of the job in *Application Jobs* counts fewer objects than expected: `ZPRC_PROC` 06 or `ZPRC_RUN` 06 is missing, or the objects belong to a run that has not ended or has open, failed or recently changed objects |
+| User the jobs run under | run the error notification job for a failed object with a mail address | no mail: `ZPRC_PROC` 03 or the process in *Process Name* is missing. Or the mail failed: a user with `ZPRC_PROC` 03 for `PRC_ERROR_NOTIFY` sees it in *Processed Object* |
+| Whoever schedules for another user | schedule the retry job for that user | refused with `APJ_RT/107`: `S_APJ_NAM` for that user or this job is missing, or `S_START` of that user for the job |

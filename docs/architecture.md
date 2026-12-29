@@ -6,12 +6,12 @@ A short overview for developers who build processes or want to understand what h
 
 | | For end users and operations | For developers |
 | --- | --- | --- |
-| **Apps** | Processed Object (monitoring per object, resume) · Processed Message (errors grouped, resume per group) · Run (monitor mass runs) | – |
+| **Apps** | Processed Object (monitoring per object, resume one or several) · Processed Message (all current errors grouped by message, resume per message) · Run (monitor mass runs) | – |
 | **Jobs** | Retry Job · Error Notification · Clean-up Job · run mail (automatically at the end of a run) | your own run job per application (base class `ZCL_PRC_RUN_JOB`) |
-| **Business objects** | Processed Object (with steps and messages) · Run | non-transactional projections to embed status, resume and live refresh in your own apps |
-| **APIs** | – | **Build:** `ZIF_PRC_PROCESS`, `ZIF_PRC_TRANSITION_HANDLER`, `ZCL_PRC_TRANSITION_HANDLR_BASE`, `ZIF_PRC_MESSAGE_HANDLER` · **Execute:** `ZCL_PRC_PROCESSING_API`, RAP action `createProcessedObject` · **Run:** `ZCL_PRC_RUN_JOB`, `initiateRun` / `ZCL_PRC_RUN_INITIATOR`, simulation · **Test:** `ZCL_PRC_TRANSITION_HANDLR_TEST` · **Extend:** BAdI `ZPRC_NOTIFICATION_CHANNEL`, metadata layer `#CUSTOMER` |
+| **Business objects** | Processed Object (with steps and messages) · Run | non-transactional projections: a host app, the app of your business object, includes status, resume and live refresh |
+| **APIs** | – | define processes, create and process objects, start runs, test transitions: [API reference](api-reference.md#overview) |
 
-Everything not listed as public API is internal and may change without notice.
+Everything not listed in the API reference is internal and may change without notice.
 
 ## Process model
 
@@ -32,21 +32,9 @@ Each level is a chain of layers implementing the same interface; each layer hand
 
 ### Step level
 
-| Layer | Task |
-| --- | --- |
-| Event | raises an event when a step was written (apps refresh) |
-| Log | writes the messages of the step to the application log (one log per run and work package) |
-| Isolation | runs the step in its **own session**; an abort (short dump, `MESSAGE A/X`) becomes a failed step, the dump is assigned exactly |
-| Lock | locks the object via the lock object shared with the business object; locked or already processed → nothing happens |
-| Unexpected | unexpected exception → rollback, failed step with retry data |
-| Expected | business error → rollback, failed step with retry data |
-| Commit | `COMMIT ENTITIES`, then `COMMIT WORK` (classic update tasks), late messages of the save |
-| Result | writes step, messages and object; findings keep the start state |
-| Simulation | `COMMIT ENTITIES IN SIMULATION MODE` – checks that the changes can be saved |
-| Core | instantiates the process, calls `perform_transition`, checks the next state against the graph |
-
-No exception leaves the step level: every error ends as a readable failed step with retry, never as an abort of the
-run. A locked object is not an error – nothing happens.
+Event → Log → Isolation → Lock → Unexpected → Expected → Commit → Result → Simulation → Core. What happens in a step, in
+which order: [Transactional model](transactional-model.md#one-step-one-session-one-luw). What each kind of error leads to:
+[Error handling](error-handling.md#what-happens-with-each-kind-of-error).
 
 ## Where the details are
 
@@ -58,8 +46,7 @@ run. A locked object is not an error – nothing happens.
   [Error handling – Findings](error-handling.md#findings).
 - **Runs and simulation:** [Jobs – Run jobs](jobs.md#run-jobs) and
   [Transactional model – Simulation runs](transactional-model.md#simulation-runs).
-- **Notifications:** [Error handling – Notifications](error-handling.md#notifications); channels via BAdI
-  `ZPRC_NOTIFICATION_CHANNEL`.
+- **Notifications:** [Error handling – Notifications](error-handling.md#notifications).
 
 ## ABAP Cloud and Standard ABAP
 
@@ -72,6 +59,7 @@ run. A locked object is not an error – nothing happens.
   | --- | --- | --- |
   | `ZIF_PRC_UPDATE_TASK` | `ZCL_PRC_UPDATE_TASK_LOCAL` | `SET UPDATE TASK LOCAL` in the step |
   | `ZIF_PRC_DUMP_FINDER` | `ZCL_PRC_DUMP_FINDER` | find the short dump of a step; without it only a hint |
+  | `ZIF_PRC_COMMIT_WATCH` | `ZCL_PRC_COMMIT_WATCH` | warning if a transition commits; without it no warning |
   | `ZIF_PRC_JOB_SCHEDULER` | `ZCL_PRC_JOB_SCHEDULER_NAC` | check and schedule job templates of both language versions |
   | `ZIF_PRC_SYSTEM_URL` | `ZCL_PRC_SYSTEM_URL` | system URL for links in mails on premise; without it mails have no links |
 
@@ -87,9 +75,7 @@ ZABAP_PROCESSING_CENTER_TOOLS  tools  → ZABAP_PRC_TOOLS_AC, ZABAP_PRC_TOOLS_NA
 ```
 
 - The `_AC` tree is ABAP Cloud, including the Fiori apps (`ZABAP_PRC_FIORI_APPS`, `ZABAP_PRC_DEMO_FIORI_APPS`).
-  The `_NAC` tree is Standard ABAP, on premise only.
-- The tools tree comes from the repository `abap-prc-tools`: German texts (`ZPRC_TRANSLATE_DE`) and deletion of test
-  and demo data (`ZCL_PRC_DELETE_TEST_DEMO_DATA`).
-- `ZABAP_PRC_PROCESS_API` holds the process definition (Build), `ZABAP_PRC_PROCESSING_API` the processing API
-  (Execute).
-- Package descriptions document the packages; demo packages carry a knowledge transfer document (KTD).
+  The `_NAC` tree is Standard ABAP.
+- The tools tree comes from the repository `abap-prc-tools`: a report for developers of ABAP-PRC that
+  creates German texts (`ZPRC_TRANSLATE_DE`), and deletion of test and demo data (`ZCL_PRC_DELETE_TEST_DEMO_DATA`).
+- The demo packages carry a knowledge transfer document (KTD).

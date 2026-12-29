@@ -1,7 +1,8 @@
 # Migration 0.1 → 0.2
 
-0.2.0 rebuilds the engine. There is no deprecation period – most changes break existing code or installations.
-The complete list is in the [CHANGELOG](../CHANGELOG.md); this page says what to do, grouped by who is affected.
+Most changes in 0.2.0 break existing code or installations. This page says what to do, grouped by who is affected. If
+you update from 0.1 to a version after 0.2.0, also read the breaking changes of the later versions in the
+[CHANGELOG](../CHANGELOG.md).
 
 Recommended order:
 
@@ -16,22 +17,19 @@ Recommended order:
 | Change | What to do |
 | --- | --- |
 | Installation with the ABAP Installation Kit 0.2 or newer from four repositories: `abap-prc` and `abap-prc-tools` always, `abap-prc-demo` and `abap-prc-test` optional | install the kit; create a root package and make it the superpackage of your existing packages |
+| The repositories no longer contain service groups, authorization default values, launchpad descriptor items and the technical catalog | nothing: the kit creates them |
 | Fiori apps call their service via their own service group | activate the service bindings; delete service groups created by table copy (no SU24 registration) and activate the bindings again |
 | Process names of the examples `DEMO_`, of the tests `TEST_`; demo process `SRV_CTR_ADJ_RUN` → `DEMO_SRV_CTR_ADJ_RUN`, test processes `PRC_TEST_*` → `TEST_*` | nothing; existing data stays under the old name |
-
-Step by step: [Installation – Update](installation.md#4-update).
 
 ## 2 Authorizations and jobs
 
 | Change | What to do |
 | --- | --- |
-| **The run job checks `ZPRC_RUN` 01** for its application before it creates the run – also for a template scheduled directly. Without it: abort with `ZPRC_RUN/014` – scheduled directly no run; started via `initiateRun` the run shows "Aborted". | add the job users of all your run jobs to a role with `ZPRC_RUN` 01 for the application |
+| **The run job checks `ZPRC_RUN` 01** for its application before it creates the run – also for a template scheduled directly. Without it the job is aborted with `ZPRC_RUN/014`: scheduled directly, there is no run; started from an app with `ZCL_PRC_RUN_INITIATOR`, the run shows "Aborted". Your own call of `initiateRun` without `PRIVILEGED` is rejected with `ZPRC_PROCESS_MESSAGE/003`. | add the job users of all your run jobs to a role with `ZPRC_RUN` 01 for the application |
 | Error mail job `ZAJT_PRC_ERROR_MAIL` replaced by Error Notification `ZAJT_PRC_ERROR_NOTIFICATION` | delete the old scheduled job; schedule the new template with `S_PROC` (mandatory); its user needs `ZPRC_PROC` 03 |
 | New authorization object `ZPRC_RUN` for runs | add it to the roles of the Run app users (03, 06) and of everyone who starts runs (01) |
 | New job Clean-up (`ZAJT_PRC_CLEANUP_JOB`) | schedule it; the job user needs `ZPRC_PROC` 06 and, for runs, `ZPRC_RUN` 06 |
 | Notifications are processes (`PRC_ERROR_NOTIFY`, `PRC_RUN_COMPLETED`) | schedule a second retry job for them; give its user `ZPRC_PROC` 16 on both |
-| Job parameter constants in a structure `co_parameter`; values unchanged | nothing for scheduled jobs; rename constants in your code |
-| Yes/no parameters are checkboxes (retry job `P_IGNR`) | nothing |
 | An aborted run sends the run mail as well | switch it off as before with `notify_on_completion` in your run job if not wanted |
 
 See [Authorizations](authorizations.md) and [Jobs](jobs.md).
@@ -51,7 +49,7 @@ See [Authorizations](authorizations.md) and [Jobs](jobs.md).
 | Transition | new method `sy_message( )` in the base class | rename an own method with the same name |
 | Transition / message handler | `get_header( )` removed | remove the call |
 | Transition | `ZCX_PRC_UNIT_OF_WORK_FAILED` is `CREATE PRIVATE` | replace `RAISE EXCEPTION NEW …` by an error via the message handler |
-| Engine (internal) | `ZIF_PRC_PROCESSING_STEP~EXECUTE` raises `CX_ABAP_LOCK_FAILURE` | only if you implement or call this interface yourself: add the exception to your implementation or catch it |
+| Engine (internal) | `ZIF_PRC_PROCESSING_STEP~EXECUTE` raises `CX_ABAP_LOCK_FAILURE`; a missing lock object dumps with it instead of `CX_SY_NO_HANDLER` | only if you implement or call this interface yourself: add the exception to your implementation or catch it |
 | Message handler | `create_message_handler` is private | do not create handlers yourself; in tests use `ZCL_PRC_MSG_HANDLER_FOR_TEST=>create( )` |
 | Message handler | `i_fail_on_error_message` removed | remove the parameter from the call |
 | Own implementation of `ZIF_PRC_MESSAGE_HANDLER` (e.g. test double) | new method `has_failed` | implement it |
@@ -65,7 +63,7 @@ See [Authorizations](authorizations.md) and [Jobs](jobs.md).
 | Classes | `ZCL_PRC_PROC_OBJ_STEPS` deleted | nothing (was unused) |
 | `ZCL_PRC_MESSAGE_TEXT=>translate` | returns `string` instead of `ZPRC_MESSAGE_TEXT` | adapt the receiving variable |
 | Public API (run initiator, run job, processing API, job classes) | parameters `i_`/`e_`/`c_`/`r_`, constants `co_` | rename parameters and constants in the call |
-| Job classes | parameter constants in `co_parameter` | access them via the structure |
+| Job classes | parameter constants in `co_parameter`, values unchanged | access them via the structure; scheduled jobs are not affected |
 | Framework | scenario-specific constants (application name, job template) removed | define them in your own job |
 | Public table types | some use `WITH EMPTY KEY` instead of `WITH DEFAULT KEY` (`ZIF_PRC_MESSAGE_HANDLER=>tt_bapiret2` unchanged) | adapt key access, `SORT` and `DELETE ADJACENT DUPLICATES` (`BY table_line`) |
 
@@ -82,6 +80,6 @@ See [Authorizations](authorizations.md) and [Jobs](jobs.md).
 | `initiateRun` returns the `%cid` of the caller in `mapped` (before: the job name) and rejects invalid templates and parameters | adapt the evaluation of `mapped` |
 | If the job of a new run cannot be scheduled in the save, the run is not saved: `failed-run`, `ZPRC_RUN/009` in `reported-run` (before: `reported-%other`) | EML callers read the message from the run |
 | Run status "Aborted" (`AB`); `NumberOfSuccess` counts headers other than E | adapt own evaluations of runs |
-| Short dump: header `ZPRC_PROCESS_MESSAGE/025` instead of 018, no 011 (both messages deleted) | tests that expect 018/011 expect 025 now |
+| Short dump: header `ZPRC_PROCESS_MESSAGE/025` instead of 018, no 011 (both messages deleted). The texts of 002 and 017 speak of "step"; 017 has no variable | tests that expect 018/011 expect 025 now |
 | New field `MessageTextTranslated` in the `ZC_` views; `MessageText` is not displayed | use the translated field in own UIs |
 | Metadata extensions in layer `#PARTNER` | override with `#CUSTOMER` |
