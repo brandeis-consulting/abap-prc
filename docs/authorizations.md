@@ -107,7 +107,7 @@ that contains your app.
 
 ### Delivered with ABAP-PRC
 
-The [ABAP Installation Kit](https://github.com/brandeis-consulting/abapgit-installation-kit) creates these default
+The [abapGit Installation Kit](https://github.com/brandeis-consulting/abapgit-installation-kit) creates these default
 values from the [installation descriptor](../installer/installation-descriptor.json). With abapGit alone they are
 missing, as is the launchpad content. The names are proposed empty.
 

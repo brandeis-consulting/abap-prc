@@ -16,7 +16,7 @@ Recommended order:
 
 | Change | What to do |
 | --- | --- |
-| Installation with the ABAP Installation Kit 0.2 or newer from four repositories: `abap-prc` and `abap-prc-tools` always, `abap-prc-demo` and `abap-prc-test` optional | install the kit; create a root package and make it the superpackage of your existing packages |
+| Installation with the abapGit Installation Kit 0.2 or newer from four repositories: `abap-prc` and `abap-prc-tools` always, `abap-prc-demo` and `abap-prc-test` optional | install the kit; create a root package and make it the superpackage of your existing packages |
 | The repositories no longer contain service groups, authorization default values, launchpad descriptor items and the technical catalog | nothing: the kit creates them |
 | Fiori apps call their service via their own service group | activate the service bindings; delete service groups created by table copy (no SU24 registration) and activate the bindings again |
 | Process names of the examples `DEMO_`, of the tests `TEST_`; demo process `SRV_CTR_ADJ_RUN` → `DEMO_SRV_CTR_ADJ_RUN`, test processes `PRC_TEST_*` → `TEST_*` | nothing; existing data stays under the old name |

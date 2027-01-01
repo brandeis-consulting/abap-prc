@@ -38,7 +38,7 @@ Edition and SAP BTP, ABAP Environment are not supported and not planned for now.
 | | Resume | A user restarts a failed object at the failed step – per object or per error group. |
 | | Consistency | The changes and the result of a step are saved together or not at all, as long as your code does not commit itself. |
 | **Operations and quality** | Authorizations and life cycle | Authorizations per process and per run name; a clean-up job with a retention period. |
-| | Installation kit | Install, update, repair and uninstall with the [ABAP Installation Kit](https://github.com/brandeis-consulting/abapgit-installation-kit). |
+| | Installation kit | Install, update, repair and uninstall with the [abapGit Installation Kit](https://github.com/brandeis-consulting/abapgit-installation-kit). |
 | | Demos | Mass runs, events, remote APIs – each runnable in your system. |
 | | Tests | More than 300 integration and unit tests, and a test base for the transitions of your processes. |
 | | Open source | MIT license, English and German texts, ABAP Cloud and clean core where possible. |
@@ -47,7 +47,7 @@ Edition and SAP BTP, ABAP Environment are not supported and not planned for now.
 ## Quickstart: install ABAP-PRC
 
 Requirements: SAP S/4HANA 2023 or 2025, the [abapGit developer version](https://github.com/brandeis-consulting/abapgit-installation-kit/blob/main/docs/abapgit-developer-version.md)
-(`ZABAPGIT`) and the [ABAP Installation Kit](https://github.com/brandeis-consulting/abapgit-installation-kit) 0.4.0 or
+(`ZABAPGIT`) and the [abapGit Installation Kit](https://github.com/brandeis-consulting/abapgit-installation-kit) 0.4.0 or
 newer.
 You work in the SAP GUI and in [ADT](https://tools.hana.ondemand.com/#abap) (Eclipse).
 

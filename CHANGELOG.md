@@ -271,7 +271,7 @@ one task and tested on its own.
 
 Every change with what to do: [Migration 0.1 → 0.2](docs/migration-0.1-to-0.2.md). In short:
 
-- **Installation:** with the ABAP Installation Kit from four repositories; names of demo and test processes.
+- **Installation:** with the abapGit Installation Kit from four repositories; names of demo and test processes.
 - **Authorizations and jobs:** the new object `ZPRC_RUN`, checked by every run job; a new error notification job.
 - **Process classes and transitions:** parameters of `ZIF_PRC_PROCESS` and the transition handler; only the message handler
   fails a step, and every error does unless it is a finding.

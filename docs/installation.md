@@ -6,7 +6,7 @@ premise or as SAP S/4HANA Cloud Private Edition.
 ## 1 Install with the kit
 
 Follow the [quickstart](../README.md#quickstart-install-abap-prc). Install, update and repair are the same run of the
-[ABAP Installation Kit](https://github.com/brandeis-consulting/abapgit-installation-kit). Every field and step of the kit:
+[abapGit Installation Kit](https://github.com/brandeis-consulting/abapgit-installation-kit). Every field and step of the kit:
 [Install a project](https://github.com/brandeis-consulting/abapgit-installation-kit/blob/main/docs/install-a-project.md).
 
 | Repository | Package | Installed |
